@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ClipboardList, Ticket } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
+import { Button } from "@/components/ui/button";
 import { Stage } from "@/components/onboarding/Stage";
 import { ImageScreen } from "@/components/onboarding/ImageScreens";
 import { Interview } from "@/components/onboarding/Interview";
@@ -76,21 +77,22 @@ function Prototype() {
       </Stage>
 
       {/* Navegación de respaldo, fuera del diseño */}
-      <nav aria-label="Navegación del prototipo" className="mx-auto mt-2 flex max-w-5xl items-center justify-between gap-3 px-4">
+      {screen === 8 && <div className="px-4 py-3 sm:hidden"><Button asChild className="h-auto w-full whitespace-normal py-3"><Link to="/casos/tickets" search={{ etapa: 1 }}>Entrar a mi espacio de Ingeniería <ChevronRight /></Link></Button></div>}
+      <nav aria-label="Navegación del prototipo" className="mx-auto mt-2 flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4">
         <button type="button" onClick={back} disabled={!canBack}
           className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-deep hover:bg-soft disabled:opacity-40">
           <ChevronLeft className="h-4 w-4" /> Atrás
         </button>
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="order-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-3 sm:order-none sm:w-auto">
           <span className="hidden font-mono text-xs uppercase tracking-wider text-muted-foreground sm:inline">{position}</span>
           <label className="sr-only" htmlFor="screen-select">Ir a pantalla</label>
           <select id="screen-select" value={screen} onChange={(e) => go(Number(e.target.value) as ScreenId)}
-            className="max-w-[220px] rounded-lg border bg-card px-2 py-1.5 text-sm">
+            className="min-w-0 max-w-[220px] rounded-lg border bg-card px-2 py-1.5 text-sm">
             {ALL.map((s) => <option key={s} value={s}>{String(s).padStart(2, "0")} · {SCREEN_TITLES[s]}</option>)}
           </select>
           <Link to="/casos/tickets"
             className="inline-flex items-center gap-1 rounded-lg border border-cta/40 bg-soft px-3 py-1.5 text-sm font-semibold text-deep hover:bg-card">
-            <Ticket className="h-4 w-4" /> Probar caso: Tickets acumulados
+            <Ticket className="h-4 w-4" /> Espacio de Ingeniería
           </Link>
           <button type="button" onClick={() => setPlanOpen(true)}
             className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-deep hover:bg-soft">

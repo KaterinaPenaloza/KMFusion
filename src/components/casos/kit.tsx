@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import logo from "@/assets/brand/logo.png.asset.json";
 import { QUESTION } from "@/lib/tickets-case";
+import { Button } from "@/components/ui/button";
 
 export function Avatar({ size = 40 }: { size?: number }) {
   return (
@@ -30,12 +31,12 @@ export function BotMsg({ children }: { children: ReactNode }) {
   );
 }
 
-export function ThreadTop() {
-  return <UserMsg>{QUESTION}</UserMsg>;
+export function ThreadTop({ question = QUESTION }: { question?: string }) {
+  return <UserMsg>{question}</UserMsg>;
 }
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-border/80 bg-card p-6 shadow-xs ${className}`}>{children}</section>;
+  return <section className={`min-w-0 rounded-2xl border border-border/80 bg-card p-4 shadow-xs sm:p-6 ${className}`}>{children}</section>;
 }
 
 export function Hyp({ children = "Hipótesis · datos ficticios" }: { children?: ReactNode }) {
@@ -49,7 +50,7 @@ export function Btn({ children, onClick, variant = "primary", disabled, type = "
   const v = variant === "primary"
     ? "bg-leaf text-primary-foreground shadow-sm hover:-translate-y-px hover:bg-deep"
     : "border border-leaf/40 bg-card text-deep hover:bg-soft";
-  return <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${v}`}>{children}</button>;
+  return <Button type={type} onClick={onClick} disabled={disabled} className={`h-auto whitespace-normal ${base} ${v}`}>{children}</Button>;
 }
 
 export function Kpi({ label, value, hint, tone = "deep", small = false }: { label: string; value: string; hint?: string; tone?: "deep" | "amanita" | "leaf"; small?: boolean }) {

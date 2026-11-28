@@ -19,6 +19,15 @@ export function clampStage(n: unknown): number {
 
 export const QUESTION = "Los tickets se nos están acumulando, ¿qué está pasando?";
 
+export function isTicketQuestion(text: string): boolean {
+  const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /\b(tickets?|pendientes?|backlog)\b/.test(normalized);
+}
+
+export function canViewStage(stage: number, approved: boolean, demo: boolean): boolean {
+  return stage < 7 || approved || demo;
+}
+
 export const WEEKS = [
   { week: "Semana 1", recibidos: 26, resueltos: 24 },
   { week: "Semana 2", recibidos: 28, resueltos: 23 },

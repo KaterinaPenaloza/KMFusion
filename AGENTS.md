@@ -39,3 +39,4 @@ use the editor.
 - Use cases live at /casos/* (route files `casos.*.tsx`, UI in `src/components/casos/`), fully separate from the onboarding state. Why: must not affect onboarding screens 1–14.
 - Case stage is the `etapa` search param; figures come only from `src/lib/tickets-case.ts` (tested in `src/test/tickets-case.test.ts`). Pilot sample metrics and global scenario projections stay separate. Why: numeric coherence for the demo.
 - `/?pantalla=N` opens the onboarding at screen N (used by "Volver a Radiografía"). Why: onboarding state is in-memory.
+- Radiography links to the engineering conversation at /casos/tickets; conversation state retains the submitted question and a reviewable result separately from onboarding. Why: a continuous experience without coupling onboarding and pilot approvals.

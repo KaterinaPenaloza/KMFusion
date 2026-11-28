@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CheckCircle2, ChevronRight, ClipboardList, Home, Layers, Settings, ShieldCheck, Trash2 } from "lucide-react";
 import logo from "@/assets/brand/logo.png.asset.json";
 import { FINDING_OF, SCREEN_TITLES, useOnboarding, type ScreenId } from "./state";
@@ -30,9 +32,9 @@ function Decor() {
 export type Action = { label: string; onClick: () => void; icon?: "next" | "back" | "none"; disabled?: boolean };
 
 export function Shell({
-  title, subtitle, children, primary, secondary, note = "Tus datos se analizan con permisos de solo lectura.",
+  title, subtitle, children, primary, secondary, spaceEntry = false, note = "Tus datos se analizan con permisos de solo lectura.",
 }: {
-  title: string; subtitle: string; children: ReactNode; primary?: Action; secondary?: Action; note?: string;
+  title: string; subtitle: string; children: ReactNode; primary?: Action; secondary?: Action; spaceEntry?: boolean; note?: string;
 }) {
   const { screen, go, plan, setPlanOpen } = useOnboarding();
   const finding = FINDING_OF[screen];
@@ -115,6 +117,7 @@ export function Shell({
                 {secondary.icon !== "none" && <ArrowLeft className="h-5 w-5" />} {secondary.label}
               </button>
             )}
+            {spaceEntry && <Button asChild className="h-[54px] whitespace-normal bg-deep px-6 text-[18px] hover:bg-cta"><Link to="/casos/tickets" search={{ etapa: 1 }}>Entrar a mi espacio de Ingeniería <ArrowRight /></Link></Button>}
             {primary && (
               <button type="button" onClick={primary.onClick} disabled={primary.disabled}
                 className="flex h-[54px] items-center gap-3 rounded-xl bg-deep px-8 text-[19px] font-semibold text-primary-foreground hover:bg-cta disabled:opacity-50">

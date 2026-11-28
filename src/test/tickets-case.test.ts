@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CYCLE, OWNERS, PILOT, SCENARIOS, clampStage, cycleTotal, pctChange, projectAccumulation, validationShare, weekTotals } from "@/lib/tickets-case";
+import { CYCLE, OWNERS, PILOT, SCENARIOS, clampStage, canViewStage, isTicketQuestion, cycleTotal, pctChange, projectAccumulation, validationShare, weekTotals } from "@/lib/tickets-case";
 
 describe("caso tickets acumulados", () => {
   it("KPIs: 124 recibidos, 88 resueltos, +36 neto", () => {
@@ -29,5 +29,30 @@ describe("caso tickets acumulados", () => {
     expect(clampStage(99)).toBe(8);
     expect(clampStage("abc")).toBe(1);
     expect(clampStage("5")).toBe(5);
+  });
+});
+
+
+describe("conversación de Ingeniería", () => {
+  it("acepta la pregunta acordada y variantes sobre tickets", () => {
+    expect(isTicketQuestion("Los tickets se nos están acumulando, ¿qué está pasando?")).toBe(true);
+    expect(isTicketQuestion("¿Por qué aumentaron los pendientes?")).toBe(true);
+    expect(isTicketQuestion("Revisar acumulación de tickets")).toBe(true);
+    expect(isTicketQuestion("¿Qué ocurre con el backlog?")).toBe(true);
+  });
+  it("no simula una respuesta para otra consulta ni texto vacío", () => {
+    expect(isTicketQuestion("Prepara el informe del sprint")).toBe(false);
+    expect(isTicketQuestion("")).toBe(false);
+  });
+  it("etapas 7 y 8 requieren aprobación en modo normal", () => {
+    expect(canViewStage(7, false, false)).toBe(false);
+    expect(canViewStage(8, false, false)).toBe(false);
+    expect(canViewStage(7, true, false)).toBe(true);
+    expect(canViewStage(8, true, false)).toBe(true);
+  });
+  it("solo modo demostración explícito permite omitir aprobación", () => {
+    expect(canViewStage(7, false, true)).toBe(true);
+    expect(canViewStage(8, false, true)).toBe(true);
+    expect(canViewStage(6, false, false)).toBe(true);
   });
 });

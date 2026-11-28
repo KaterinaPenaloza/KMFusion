@@ -15,3 +15,9 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 });
+
+
+it("abre el espacio de Ingeniería directamente", () => {
+  const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+  expect(router.matchRoutes("/casos/tickets").at(-1)?.routeId).toBe("/casos/tickets");
+});

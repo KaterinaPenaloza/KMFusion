@@ -5,40 +5,49 @@ import { Link } from "@tanstack/react-router";
 import cordy from "@/assets/brand/cordy.png.asset.json";
 import bolete from "@/assets/brand/bolete.png.asset.json";
 import amanita from "@/assets/brand/amanita.png.asset.json";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  BASELINE_NET, CYCLE, OWNERS, PILOT, QUESTION, SCENARIOS, WEEKLY_INTAKE, WEEKS, cycleTotal, pctChange, projectAccumulation, validationShare, weekTotals, type ScenarioId,
+  BASELINE_NET, CYCLE, OWNERS, PILOT, QUESTION, SCENARIOS, WEEKLY_INTAKE, WEEKS, cycleTotal, pctChange, projectAccumulation, validationShare, weekTotals, canViewStage, isTicketQuestion, type ScenarioId,
 } from "@/lib/tickets-case";
 import { Avatar, BotMsg, Btn, Hyp, Kpi, Panel, ThreadTop, UserMsg } from "./kit";
 
-export type CaseState = { analysisDone: boolean; scenario: ScenarioId; approved: boolean };
-export type StageProps = { go: (n: number) => void; st: CaseState; set: (p: Partial<CaseState>) => void; demo: boolean };
+export type CaseState = { analysisDone: boolean; scenario: ScenarioId; approved: boolean; question: string };
+export type StageProps = { go: (n: number) => void; st: CaseState; set: (p: Partial<CaseState>) => void; demo: boolean; newConversation: () => void; reviewResults: (() => void) | null };
 
 /* 1 · Inicio */
-export function Stage1({ go }: StageProps) {
-  const [text, setText] = useState(QUESTION);
-  const chips = ["Resume los incidentes de la semana", "¿Quién está con más carga?", "Prepara el informe del sprint"];
+export function Stage1({ go, st, set, reviewResults }: StageProps) {
+  const [text, setText] = useState(st.question);
+  const [error, setError] = useState(false);
+  const chips = ["¿Qué está pasando con los tickets?", "Revisar acumulación de tickets", "¿Por qué aumentaron los pendientes?"];
   return (
-    <div className="mx-auto flex max-w-3xl flex-col items-center pt-10 text-center">
+    <div className="mx-auto flex max-w-3xl flex-col items-center pt-4 text-center sm:pt-10">
       <Avatar size={96} />
-      <h1 className="mt-6 font-display text-5xl font-bold text-deep">Hola, soy Mycelium</h1>
-      <p className="mt-3 max-w-xl text-xl text-muted-foreground">Tu colonia de agentes para entender, resolver y hacer avanzar los desafíos de tu equipo</p>
+      <h1 className="mt-6 font-display text-4xl font-bold text-deep sm:text-5xl">Hola, soy Mycelium</h1>
+      <p className="mt-3 max-w-xl text-lg text-muted-foreground">¿Qué está pasando en tu equipo?</p>
       <div className="mt-8 flex flex-wrap justify-center gap-2">
-        {chips.map((c) => (
-          <button key={c} type="button" onClick={() => toast("En esta demostración solo está activa la pregunta sobre tickets.")}
-            className="rounded-full border bg-card px-4 py-2 text-sm text-foreground hover:bg-soft">{c}</button>
-        ))}
+        {chips.map((c) => <Button key={c} variant="outline" className="h-auto whitespace-normal rounded-full py-2" onClick={() => { setText(c); setError(false); document.getElementById("pregunta")?.focus(); }}>{c}</Button>)}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); go(2); }} className="mt-8 w-full rounded-2xl border-2 border-leaf/30 bg-card p-3 text-left shadow-md focus-within:border-leaf">
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        if (!isTicketQuestion(text)) { setError(true); return; }
+        set({ question: text.trim(), analysisDone: false, approved: false }); go(2);
+      }} className="mt-8 w-full rounded-lg border-2 border-leaf/30 bg-card p-3 text-left shadow-md focus-within:border-leaf">
         <label htmlFor="pregunta" className="sr-only">Escribe tu pregunta</label>
-        <textarea id="pregunta" value={text} onChange={(e) => setText(e.target.value)} rows={2}
-          className="w-full resize-none bg-transparent px-2 py-1 text-lg outline-hidden" />
-        <div className="flex items-center justify-between">
-          <span className="pl-2 text-xs text-muted-foreground">Espacio: Ingeniería · datos ficticios</span>
-          <Btn type="submit"><Send className="h-4 w-4" /> Enviar</Btn>
+        <textarea id="pregunta" value={text} onChange={(e) => { setText(e.target.value); setError(false); }} rows={2}
+          aria-describedby={error ? "question-feedback" : undefined}
+          className="w-full resize-none bg-transparent px-2 py-1 text-lg focus-visible:outline-2 focus-visible:outline-leaf" />
+        {error && <div id="question-feedback" role="alert" className="mb-3 rounded-md bg-soft p-3 text-sm">
+          <p>Esta versión de demostración tiene un recorrido disponible sobre la acumulación de tickets. No puedo responder otras consultas aquí.</p>
+          <Button variant="link" onClick={() => { setText(QUESTION); setError(false); document.getElementById("pregunta")?.focus(); }}>Revisar los tickets</Button>
+        </div>}
+        <div className="flex items-center justify-between gap-2">
+          <span className="pl-2 text-xs text-muted-foreground">Ingeniería · Datos simulados</span>
+          <Btn type="submit" disabled={!text.trim()}><Send className="h-4 w-4" /> Enviar</Btn>
         </div>
       </form>
+      {reviewResults && <Button variant="link" className="mt-4" onClick={reviewResults}>Revisar resultados</Button>}
     </div>
   );
 }
@@ -66,7 +75,7 @@ export function Stage2({ go, st, set }: StageProps) {
   const finished = done >= STEPS.length;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <BotMsg><p>Voy a analizar la situación en el contexto de tu equipo. Reviso las fuentes simuladas de esta demostración y te cuento lo que encuentre.</p></BotMsg>
       <Panel className="ml-[52px]">
         <ol className="space-y-3" aria-live="polite">
@@ -83,6 +92,7 @@ export function Stage2({ go, st, set }: StageProps) {
           })}
         </ol>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-leaf transition-all duration-700" style={{ width: `${(done / STEPS.length) * 100}%` }} /></div>
+        <p role="status" className="mt-3 text-sm font-semibold text-deep">{finished ? "Investigación completada. El diagnóstico está listo." : "Investigación en curso…"}</p>
         <p className="mt-3 text-xs text-muted-foreground">Demostración: las fuentes son simuladas; no se consulta ningún sistema real.</p>
       </Panel>
       <div className="ml-[52px]"><Btn disabled={!finished} onClick={() => go(3)}>Continuar a diagnóstico <ArrowRight className="h-4 w-4" /></Btn></div>
@@ -91,12 +101,12 @@ export function Stage2({ go, st, set }: StageProps) {
 }
 
 /* 3 · Diagnóstico */
-export function Stage3({ go }: StageProps) {
+export function Stage3({ go, st }: StageProps) {
   const t = weekTotals();
   const max = Math.max(...WEEKS.map((w) => w.recibidos));
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <BotMsg><p>Esto es lo que veo en las últimas cuatro semanas: entran más tickets de los que se cierran, y la brecha crece cada semana.</p></BotMsg>
       <div className="ml-[52px] grid gap-4 sm:grid-cols-3">
         <Kpi label="Tickets recibidos" value={String(t.recibidos)} hint="Últimas 4 semanas" />
@@ -105,14 +115,14 @@ export function Stage3({ go }: StageProps) {
       </div>
       <div className="ml-[52px] grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Panel>
-          <div className="flex items-center justify-between"><h3 className="font-display text-lg font-bold text-deep">Recibidos vs. resueltos por semana</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-display text-lg font-bold text-deep">Recibidos vs. resueltos por semana</h3>
             <div className="flex gap-3 text-xs"><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-deep" />Recibidos</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-cta/45" />Resueltos</span></div></div>
-          <div className="mt-6 flex h-52 items-end justify-around gap-4" role="img" aria-label="Gráfico de barras semanal">
+          <div className="mt-6 flex h-52 items-end justify-around gap-2 sm:gap-4" role="img" aria-label="Gráfico de barras semanal">
             {WEEKS.map((w) => (
-              <div key={w.week} className="flex flex-1 flex-col items-center gap-2">
+              <div key={w.week} className="flex min-w-0 flex-1 flex-col items-center gap-2">
                 <div className="flex h-44 w-full items-end justify-center gap-1.5">
                   {[{ v: w.recibidos, c: "bg-deep" }, { v: w.resueltos, c: "bg-cta/45" }].map((b, i) => (
-                    <div key={i} className="flex w-8 flex-col items-center justify-end">
+                    <div key={i} className="flex w-4 flex-col items-center justify-end sm:w-8">
                       <span className="text-xs font-semibold">{b.v}</span>
                       <div className={`w-full rounded-t-md ${b.c}`} style={{ height: `${(b.v / max) * 150}px` }} />
                     </div>
@@ -142,11 +152,11 @@ export function Stage3({ go }: StageProps) {
 
 /* 4 · Evidencia */
 const SEG = ["bg-cordy/70", "bg-cta/70", "bg-bolete", "bg-deep/70"];
-export function Stage4({ go }: StageProps) {
+export function Stage4({ go, st }: StageProps) {
   const total = cycleTotal();
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <BotMsg><p>Revisé cómo avanza un ticket típico. El tiempo no se pierde en el análisis: se acumula mientras espera validación, y esa validación depende de pocas personas.</p></BotMsg>
       <div className="ml-[52px] grid gap-4 lg:grid-cols-2">
         <Panel>
@@ -206,7 +216,7 @@ export function Stage5({ go, st, set }: StageProps) {
   const y = (v: number) => H - 30 - (v / maxY) * (H - 50);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <BotMsg><p>Aunque no me pediste una simulación, preparé tres escenarios para reducir la acumulación. Pensé que podían ayudarte a decidir; tú eliges si alguno vale la pena.</p></BotMsg>
       <div role="radiogroup" aria-label="Escenarios" className="ml-[52px] grid gap-4 md:grid-cols-3">
         {SCENARIOS.map((s) => {
@@ -260,7 +270,7 @@ export function Stage6({ go, st, set }: StageProps) {
   const current = st.approved ? 3 : 1;
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <BotMsg><p>Propongo empezar por un <b>piloto de validación por criticidad de 2 semanas</b>. Nada se activa sin tu aprobación.</p></BotMsg>
       <div className="ml-[52px] grid gap-4 md:grid-cols-3">
         {AGENTS.map((a) => (
@@ -335,22 +345,22 @@ function NeedsApproval({ go }: { go: (n: number) => void }) {
 
 /* 7 · Ejecución */
 export function Stage7({ go, st, demo }: StageProps) {
-  if (!st.approved && !demo) return <NeedsApproval go={go} />;
+  if (!canViewStage(7, st.approved, demo)) return <NeedsApproval go={go} />;
   const p = PILOT;
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <UserMsg>Aprobado. Iniciemos el piloto.</UserMsg>
       <BotMsg><p>El piloto está en marcha. Te dejo el estado al cierre de la <b>semana 1 de 2</b> (contexto simulado).</p></BotMsg>
       <div className="ml-[52px] grid gap-4 lg:grid-cols-[1fr_1.3fr]">
         <Panel>
           <h3 className="font-display text-lg font-bold text-deep">Avance de los agentes</h3>
           <ul className="mt-4 space-y-4">
-            {[{ a: AGENTS[0]!, v: 80, c: "bg-cordy" }, { a: AGENTS[1]!, v: 67, c: "bg-bolete" }, { a: AGENTS[2]!, v: 100, c: "bg-amanita" }].map(({ a, v, c }) => (
+            {AGENTS.map((a, i) => { const v = [80, 67, 100][i] ?? 0; const c = ["bg-cordy", "bg-bolete", "bg-amanita"][i]; return (
               <li key={a.name} className="flex items-center gap-3"><img src={a.img} alt="" className="h-9 w-9 object-contain" />
                 <div className="flex-1"><div className="flex justify-between text-sm"><span className="font-semibold">{a.name}</span><span>{v}%</span></div>
                   <div className="mt-1 h-2 rounded-full bg-muted"><div className={`h-full rounded-full ${c}`} style={{ width: `${v}%` }} /></div></div></li>
-            ))}
+            ); })}
           </ul>
           <h4 className="mt-6 text-sm font-semibold text-muted-foreground">Actividad (simulada)</h4>
           <ul className="mt-2 space-y-2 text-[15px]">
@@ -383,9 +393,9 @@ const PHASES = [
   { t: "Fase 2 · Semanas 3–6", d: "Incluir tickets de riesgo medio con revisión de Amanita en cada caso." },
   { t: "Fase 3 · Semana 7 en adelante", d: "Extender al equipo solo si los reabiertos y los controles se mantienen estables." },
 ];
-export function Stage8({ go, st, set, demo }: StageProps) {
+export function Stage8({ go, st, demo, newConversation }: StageProps) {
   const [plan, setPlan] = useState(false);
-  if (!st.approved && !demo) return <NeedsApproval go={go} />;
+  if (!canViewStage(8, st.approved, demo)) return <NeedsApproval go={go} />;
   const p = PILOT;
   const rows = [
     { label: "Tickets pendientes", a: p.pendientes.base, b: p.pendientes.final, u: "", good: "down" },
@@ -395,7 +405,7 @@ export function Stage8({ go, st, set, demo }: StageProps) {
   ];
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <ThreadTop />
+      <ThreadTop question={st.question} />
       <BotMsg><p>Terminaron las dos semanas del piloto (simulado). En el grupo intervenido las esperas se acortaron sin quitar controles.</p></BotMsg>
       <div className="ml-[52px] flex items-center gap-3 rounded-2xl border border-leaf/40 bg-linear-to-r from-soft to-card p-4">
         <Flag className="h-7 w-7 text-leaf" />
@@ -428,8 +438,9 @@ export function Stage8({ go, st, set, demo }: StageProps) {
           <p className="text-sm text-muted-foreground">No extender a todo el equipo de inmediato.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Btn onClick={() => setPlan(true)}>Ver plan de escalamiento</Btn>
-            <Btn variant="ghost" onClick={() => { set({ analysisDone: false, approved: false, scenario: "criticidad" }); go(1); }}>Volver al inicio del caso</Btn>
-            <Link to="/casos" className="inline-flex items-center rounded-xl px-4 py-2.5 text-[15px] font-semibold text-deep hover:bg-soft">Volver a casos</Link>
+            <Btn variant="ghost" onClick={newConversation}>Nueva conversación</Btn>
+            <Button asChild variant="ghost"><Link to="/" search={{ pantalla: 8 }}>Ver Radiografía</Link></Button>
+            <Btn variant="ghost" onClick={() => go(7)}>Revisar resultados</Btn>
           </div>
         </Panel>
       </div>

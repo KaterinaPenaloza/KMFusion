@@ -6,9 +6,9 @@ export const Route = createFileRoute("/casos/tickets")({
   validateSearch: (s: Record<string, unknown>): { etapa?: number } => (s["etapa"] === undefined ? {} : { etapa: clampStage(s["etapa"]) }),
   head: () => ({
     meta: [
-      { title: "Caso de uso: tickets acumulados · Mycelium" },
+      { title: "Espacio de Ingeniería · Conversaciones · Mycelium" },
       { name: "description", content: "Demostración simulada: Mycelium investiga por qué se acumulan los tickets, propone un piloto y verifica una resolución parcial." },
-      { property: "og:title", content: "Caso de uso: tickets acumulados · Mycelium" },
+      { property: "og:title", content: "Espacio de Ingeniería · Conversaciones · Mycelium" },
       { property: "og:description", content: "Demostración simulada de Mycelium con datos ficticios." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
