@@ -29,3 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 - Brand colors live as oklch tokens in src/styles.css; teal accent is reserved for signal moments (brand rule).
+
+## Onboarding prototype
+- Screens are laid out at the mockup size 1672x941 and scaled by `Stage`; hotspot coordinates in `ImageScreens.tsx` are mockup pixels, so keep the original images untouched. Why: overlays must line up with the drawn buttons.
+- All prototype state is client-side in `OnboardingProvider` (no backend, no external calls); "add to plan" never writes to external tools. Why: demo with simulated data and human approval.

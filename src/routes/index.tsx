@@ -1,21 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { MyceliumMark } from "@/components/MyceliumMark";
-import s1 from "@/assets/onboarding/01-bienvenida.png.asset.json";
-import s2 from "@/assets/onboarding/02-entrevista-myko.png.asset.json";
-import s3 from "@/assets/onboarding/03-caracterizacion-ingenieria.png.asset.json";
-import s4 from "@/assets/onboarding/04-conexion-herramientas.png.asset.json";
-import s5 from "@/assets/onboarding/05-permisos-amanita.png.asset.json";
-import s6 from "@/assets/onboarding/06-mapa-conocimiento.png.asset.json";
-import s7 from "@/assets/onboarding/07-analisis-inicial.png.asset.json";
+import { ChevronLeft, ChevronRight, ClipboardList } from "lucide-react";
+import { Toaster } from "@/components/ui/sonner";
+import { Stage } from "@/components/onboarding/Stage";
+import { ImageScreen } from "@/components/onboarding/ImageScreens";
+import { PlanModal } from "@/components/onboarding/Shell";
+import { Radiografia } from "@/components/onboarding/screens/Radiografia";
+import { Correlaciones, Evidencias, Recomendaciones } from "@/components/onboarding/screens/Correlacion";
+import { Automatizacion, Cuellos, Dependencia } from "@/components/onboarding/screens/Hallazgos";
+import { FINDING_OF, OnboardingProvider, SCREEN_TITLES, useOnboarding, type ScreenId } from "@/components/onboarding/state";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Onboarding · Mycelium AI" },
-      { name: "description", content: "Prototipo del flujo de onboarding de Mycelium AI." },
-      { property: "og:title", content: "Onboarding · Mycelium AI" },
-      { property: "og:description", content: "Prototipo del flujo de onboarding de Mycelium AI." },
+      { title: "Mycelium · Onboarding y Radiografía Inteligente" },
+      { name: "description", content: "Prototipo interactivo de Mycelium: onboarding de Andina Tech y Radiografía Inteligente de Ingeniería con datos simulados." },
+      { property: "og:title", content: "Mycelium · Onboarding y Radiografía Inteligente" },
+      { property: "og:description", content: "Prototipo interactivo de Mycelium con datos simulados." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -23,76 +23,64 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-// Pantallas del onboarding (maquetas del equipo), en orden.
-const steps = [
-  { title: "Bienvenida", src: s1.url },
-  { title: "Entrevista con Myko", src: s2.url },
-  { title: "Caracterización de Ingeniería", src: s3.url },
-  { title: "Conexión de herramientas", src: s4.url },
-  { title: "Permisos con Amanita", src: s5.url },
-  { title: "Mapa de conocimiento", src: s6.url },
-  { title: "Análisis inicial", src: s7.url },
-];
-
 function Index() {
-  const [step, setStep] = useState(0);
-  const last = step === steps.length - 1;
-  const current = steps[step] ?? steps[0]!;
-
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="flex items-center gap-2 px-8 py-4 text-primary">
-        <MyceliumMark className="h-7 w-7" />
-        <span className="font-display text-lg font-semibold text-foreground">Mycelium AI</span>
-      </header>
+    <OnboardingProvider>
+      <Prototype />
+    </OnboardingProvider>
+  );
+}
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 pb-10">
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="font-display text-xl font-semibold">{current.title}</h1>
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            Paso {step + 1} / {steps.length}
-          </p>
-        </div>
-        <div className="mt-3 flex gap-1.5">
-          {steps.map((s, i) => (
-            <button
-              key={s.title}
-              aria-label={`Ir a ${s.title}`}
-              onClick={() => setStep(i)}
-              className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-border"}`}
-            />
-          ))}
-        </div>
+const ALL = Object.keys(SCREEN_TITLES).map(Number) as ScreenId[];
 
-        <div className="mt-6 overflow-hidden rounded-2xl border bg-card">
-          <img
-            src={current.src}
-            alt={`Pantalla: ${current.title}`}
-            className="block h-auto w-full"
-            fetchPriority="high"
-          />
-        </div>
-        {/* Precarga de las demás pantallas para que el cambio sea instantáneo */}
-        <div hidden>
-          {steps.map((s, i) => (i !== step ? <img key={s.title} src={s.src} alt="" /> : null))}
-        </div>
+function Current({ screen }: { screen: ScreenId }) {
+  if (screen <= 7) return <ImageScreen id={screen} />;
+  switch (screen) {
+    case 8: return <Radiografia />;
+    case 9: return <Correlaciones />;
+    case 10: return <Evidencias />;
+    case 11: return <Recomendaciones />;
+    case 12: return <Dependencia />;
+    case 13: return <Cuellos />;
+    default: return <Automatizacion />;
+  }
+}
 
-        <div className="mt-6 flex justify-between">
-          <button
-            onClick={() => setStep((s) => s - 1)}
-            disabled={step === 0}
-            className="rounded-md px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:invisible"
-          >
-            Atrás
-          </button>
-          <button
-            onClick={() => setStep((s) => (last ? 0 : s + 1))}
-            className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            {last ? "Empezar de nuevo" : "Continuar"}
+function Prototype() {
+  const { screen, go, next, back, canBack, plan, setPlanOpen } = useOnboarding();
+  const finding = FINDING_OF[screen];
+  const position = screen <= 7 ? `Paso ${screen} de 7` : finding ? `Hallazgo ${finding} de 4` : "Onboarding completado";
+  return (
+    <div className="min-h-screen bg-muted/60 py-2">
+      <Stage reserve={76}>
+        <Current screen={screen} />
+      </Stage>
+
+      {/* Navegación de respaldo, fuera del diseño */}
+      <nav aria-label="Navegación del prototipo" className="mx-auto mt-2 flex max-w-5xl items-center justify-between gap-3 px-4">
+        <button type="button" onClick={back} disabled={!canBack}
+          className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-deep hover:bg-soft disabled:opacity-40">
+          <ChevronLeft className="h-4 w-4" /> Atrás
+        </button>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="hidden font-mono text-xs uppercase tracking-wider text-muted-foreground sm:inline">{position}</span>
+          <label className="sr-only" htmlFor="screen-select">Ir a pantalla</label>
+          <select id="screen-select" value={screen} onChange={(e) => go(Number(e.target.value) as ScreenId)}
+            className="max-w-[220px] rounded-lg border bg-card px-2 py-1.5 text-sm">
+            {ALL.map((s) => <option key={s} value={s}>{String(s).padStart(2, "0")} · {SCREEN_TITLES[s]}</option>)}
+          </select>
+          <button type="button" onClick={() => setPlanOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-deep hover:bg-soft">
+            <ClipboardList className="h-4 w-4" /> Plan ({plan.length})
           </button>
         </div>
-      </main>
+        <button type="button" onClick={next}
+          className="inline-flex items-center gap-1 rounded-lg bg-deep px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-cta">
+          Siguiente <ChevronRight className="h-4 w-4" />
+        </button>
+      </nav>
+      <PlanModal />
+      <Toaster position="top-center" />
     </div>
   );
 }
