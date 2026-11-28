@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, ClipboardList } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Stage } from "@/components/onboarding/Stage";
 import { ImageScreen } from "@/components/onboarding/ImageScreens";
+import { Interview } from "@/components/onboarding/Interview";
+import { firstName } from "@/lib/interview";
 import { PlanModal } from "@/components/onboarding/Shell";
 import { Radiografia } from "@/components/onboarding/screens/Radiografia";
 import { Correlaciones, Evidencias, Recomendaciones } from "@/components/onboarding/screens/Correlacion";
@@ -34,6 +36,7 @@ function Index() {
 const ALL = Object.keys(SCREEN_TITLES).map(Number) as ScreenId[];
 
 function Current({ screen }: { screen: ScreenId }) {
+  if (screen === 2) return <Interview />;
   if (screen <= 7) return <ImageScreen id={screen} />;
   switch (screen) {
     case 8: return <Radiografia />;
@@ -47,12 +50,23 @@ function Current({ screen }: { screen: ScreenId }) {
 }
 
 function Prototype() {
-  const { screen, go, next, back, canBack, plan, setPlanOpen } = useOnboarding();
+  const { screen, go, next, back, canBack, plan, setPlanOpen, interview, interviewDone } = useOnboarding();
+  const banner = interviewDone && (screen === 3 || screen === 4);
   const finding = FINDING_OF[screen];
   const position = screen <= 7 ? `Paso ${screen} de 7` : finding ? `Hallazgo ${finding} de 4` : "Onboarding completado";
   return (
     <div className="min-h-screen bg-muted/60 py-2">
-      <Stage reserve={76}>
+      {banner && (
+        <div role="status" className="mx-auto mb-2 flex max-w-5xl flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 text-sm">
+          <p className="min-w-0 text-deep">
+            {screen === 3
+              ? <>Configurando Ingeniería para <b>{firstName(interview)}</b>{interview.goals[0] ? <> · prioridad: {interview.goals[0].toLowerCase()}</> : null}</>
+              : <>Herramientas que mencionaste: <b>{interview.tools.join(", ")}</b> · se conectan solo con tu permiso</>}
+          </p>
+          <button type="button" onClick={() => go(2)} className="shrink-0 font-semibold text-cta hover:underline">Editar entrevista</button>
+        </div>
+      )}
+      <Stage reserve={banner ? 124 : 76}>
         <Current screen={screen} />
       </Stage>
 

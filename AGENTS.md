@@ -33,3 +33,4 @@ use the editor.
 ## Onboarding prototype
 - Screens are laid out at the mockup size 1672x941 and scaled by `Stage`; hotspot coordinates in `ImageScreens.tsx` are mockup pixels, so keep the original images untouched. Why: overlays must line up with the drawn buttons.
 - All prototype state is client-side in `OnboardingProvider` (no backend, no external calls); "add to plan" never writes to external tools. Why: demo with simulated data and human approval.
+- Myko interview (screen 02) is React, driven by pure rules in `src/lib/interview.ts` (tested in `src/test/interview.test.ts`); answers persist in context + localStorage read after mount. Why: deterministic branching, SSR-safe, no real AI.

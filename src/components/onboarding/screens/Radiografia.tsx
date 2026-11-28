@@ -3,6 +3,7 @@ import cordy from "@/assets/brand/cordy.png.asset.json";
 import bolete from "@/assets/brand/bolete.png.asset.json";
 import { useOnboarding, type ScreenId } from "../state";
 import { Shell } from "../Shell";
+import { firstName } from "@/lib/interview";
 import { Card, Pill } from "../ui";
 
 const KPIS = [
@@ -22,11 +23,12 @@ const FINDINGS: {
 ];
 
 export function Radiografia() {
-  const { go, setPlanOpen } = useOnboarding();
+  const { go, setPlanOpen, interview, interviewDone } = useOnboarding();
+  const name = interviewDone ? firstName(interview) : "";
   return (
     <Shell
-      title="Radiografía Inteligente de Ingeniería"
-      subtitle="Andina Tech · Ingeniería. Cordy y Bolete revisaron 3 meses de actividad y encontraron 4 hallazgos. Elige uno para explorarlo."
+      title={name ? `Radiografía de Ingeniería preparada para ${name}` : "Radiografía Inteligente de Ingeniería"}
+      subtitle={(name && interview.goals[0] ? `Tu prioridad: ${interview.goals[0].toLowerCase()}. ` : "") + "Andina Tech · Ingeniería. Cordy y Bolete revisaron 3 meses de actividad y encontraron 4 hallazgos. Elige uno para explorarlo."}
       secondary={{ label: "Volver al análisis", onClick: () => go(7) }}
       primary={{ label: "Ver plan de mejora", onClick: () => setPlanOpen(true) }}
     >

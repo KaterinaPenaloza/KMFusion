@@ -1,4 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { EMPTY, type Answers } from "@/lib/interview";
+
+const STORE = "mycelium-entrevista-v1";
 
 export type ScreenId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 
@@ -52,6 +55,9 @@ type Ctx = {
   isOn: (key: string, initial: boolean) => boolean;
   analysisDone: boolean;
   setAnalysisDone: (v: boolean) => void;
+  interview: Answers;
+  interviewDone: boolean;
+  saveInterview: (a: Answers) => void;
 };
 
 const OnboardingContext = createContext<Ctx | null>(null);
@@ -65,6 +71,22 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   });
   const [toggles, setToggles] = useState<Record<string, boolean>>({});
   const [analysisDone, setAnalysisDone] = useState(false);
+  const [interview, setInterview] = useState<Answers>(EMPTY);
+  const [interviewDone, setInterviewDone] = useState(false);
+
+  // Solo en el navegador: lee respuestas guardadas tras montar (seguro para SSR).
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORE);
+      if (raw) { setInterview({ ...EMPTY, ...JSON.parse(raw) }); setInterviewDone(true); }
+    } catch { /* ignorar datos corruptos */ }
+  }, []);
+
+  const saveInterview = useCallback((a: Answers) => {
+    setInterview(a);
+    setInterviewDone(true);
+    try { window.localStorage.setItem(STORE, JSON.stringify(a)); } catch { /* almacenamiento no disponible */ }
+  }, []);
 
   const go = useCallback((s: ScreenId) => {
     setScreen(s);
@@ -102,8 +124,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       isOn: (key, initial) => toggles[key] ?? initial,
       analysisDone,
       setAnalysisDone,
+      interview,
+      interviewDone,
+      saveInterview,
     };
-  }, [screen, go, plan, planOpen, connected, connect, toggles, analysisDone]);
+  }, [screen, go, plan, planOpen, connected, connect, toggles, analysisDone, interview, interviewDone, saveInterview]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
