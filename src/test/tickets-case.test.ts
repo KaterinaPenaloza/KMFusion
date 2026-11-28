@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { CYCLE, OWNERS, PILOT, SCENARIOS, clampStage, cycleTotal, pctChange, projectAccumulation, validationShare, weekTotals } from "@/lib/tickets-case";
+
+describe("caso tickets acumulados", () => {
+  it("KPIs: 124 recibidos, 88 resueltos, +36 neto", () => {
+    expect(weekTotals()).toEqual({ recibidos: 124, resueltos: 88, neto: 36 });
+  });
+  it("ciclo suma 58 h y validación ≈ 65 %", () => {
+    expect(CYCLE.map((c) => c.horas)).toEqual([4, 8, 38, 8]);
+    expect(cycleTotal()).toBe(58);
+    expect(Math.round(validationShare() * 100)).toBe(66);
+    expect(validationShare()).toBeCloseTo(0.655, 2);
+  });
+  it("responsables suman 100 y los dos primeros 65 %", () => {
+    expect(OWNERS.reduce((s, o) => s + o.pct, 0)).toBe(100);
+    expect((OWNERS[0]?.pct ?? 0) + (OWNERS[1]?.pct ?? 0)).toBe(65);
+  });
+  it("escenarios proyectan 112 / 64 / 48 desde la referencia 36", () => {
+    expect(SCENARIOS.map((s) => projectAccumulation(s.closes).at(-1))).toEqual([112, 64, 48]);
+    expect(projectAccumulation(19)[0]).toBe(36);
+  });
+  it("piloto: -36 % pendientes, -58 % validación, +46 % cerrados", () => {
+    expect(pctChange(PILOT.pendientes.base, PILOT.pendientes.final)).toBe(-36);
+    expect(pctChange(PILOT.validacionH.base, PILOT.validacionH.final)).toBe(-58);
+    expect(pctChange(PILOT.cerrados.antes, PILOT.cerrados.durante)).toBe(46);
+  });
+  it("etapa fuera de rango se ajusta a 1–8", () => {
+    expect(clampStage("0")).toBe(1);
+    expect(clampStage(99)).toBe(8);
+    expect(clampStage("abc")).toBe(1);
+    expect(clampStage("5")).toBe(5);
+  });
+});

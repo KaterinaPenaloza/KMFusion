@@ -77,6 +77,8 @@
   --color-bolete: var(--bolete);
   --color-amanita: var(--amanita);
   --color-warn: var(--warn);
+  --color-leaf: var(--leaf);
+  --color-producto: var(--producto);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -124,6 +126,8 @@
   --bolete: oklch(0.68 0.15 55);   /* Bolete orange */
   --amanita: oklch(0.58 0.19 27);  /* Amanita security red */
   --warn: oklch(0.83 0.12 85);
+  --leaf: oklch(0.5 0.13 152);     /* #08783E case-study button green */
+  --producto: oklch(0.55 0.17 300); /* Producto space purple */
 }
 
 .dark {

@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, ClipboardList } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, ClipboardList, Ticket } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Stage } from "@/components/onboarding/Stage";
 import { ImageScreen } from "@/components/onboarding/ImageScreens";
@@ -12,6 +12,10 @@ import { Automatizacion, Cuellos, Dependencia } from "@/components/onboarding/sc
 import { FINDING_OF, OnboardingProvider, SCREEN_TITLES, useOnboarding, type ScreenId } from "@/components/onboarding/state";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): { pantalla?: number } => {
+    const n = Math.trunc(Number(s["pantalla"]));
+    return n >= 1 && n <= 14 ? { pantalla: n } : {};
+  },
   head: () => ({
     meta: [
       { title: "Mycelium · Onboarding y Radiografía Inteligente" },
@@ -26,8 +30,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { pantalla } = Route.useSearch();
   return (
-    <OnboardingProvider>
+    <OnboardingProvider initialScreen={(pantalla ?? 1) as ScreenId}>
       <Prototype />
     </OnboardingProvider>
   );
@@ -83,6 +88,10 @@ function Prototype() {
             className="max-w-[220px] rounded-lg border bg-card px-2 py-1.5 text-sm">
             {ALL.map((s) => <option key={s} value={s}>{String(s).padStart(2, "0")} · {SCREEN_TITLES[s]}</option>)}
           </select>
+          <Link to="/casos/tickets"
+            className="inline-flex items-center gap-1 rounded-lg border border-cta/40 bg-soft px-3 py-1.5 text-sm font-semibold text-deep hover:bg-card">
+            <Ticket className="h-4 w-4" /> Probar caso: Tickets acumulados
+          </Link>
           <button type="button" onClick={() => setPlanOpen(true)}
             className="inline-flex items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-deep hover:bg-soft">
             <ClipboardList className="h-4 w-4" /> Plan ({plan.length})

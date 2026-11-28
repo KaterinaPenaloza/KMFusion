@@ -66,8 +66,8 @@ type Ctx = {
 const g = globalThis as { __myceliumOnboardingCtx?: React.Context<Ctx | null> };
 const OnboardingContext = (g.__myceliumOnboardingCtx ??= createContext<Ctx | null>(null));
 
-export function OnboardingProvider({ children }: { children: ReactNode }) {
-  const [screen, setScreen] = useState<ScreenId>(1);
+export function OnboardingProvider({ children, initialScreen = 1 }: { children: ReactNode; initialScreen?: ScreenId }) {
+  const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [plan, setPlan] = useState<PlanItem[]>([]);
   const [planOpen, setPlanOpen] = useState(false);
   const [connected, setConnected] = useState<Ctx["connected"]>({
