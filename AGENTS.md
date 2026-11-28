@@ -28,3 +28,4 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+- Brand colors live as oklch tokens in src/styles.css; teal accent is reserved for signal moments (brand rule).
