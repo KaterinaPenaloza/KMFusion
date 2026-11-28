@@ -37,6 +37,7 @@ const steps = [
 function Index() {
   const [step, setStep] = useState(0);
   const last = step === steps.length - 1;
+  const current = steps[step] ?? steps[0]!;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -47,7 +48,7 @@ function Index() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 pb-10">
         <div className="flex items-baseline justify-between gap-4">
-          <h1 className="font-display text-xl font-semibold">{steps[step].title}</h1>
+          <h1 className="font-display text-xl font-semibold">{current.title}</h1>
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             Paso {step + 1} / {steps.length}
           </p>
@@ -65,8 +66,8 @@ function Index() {
 
         <div className="mt-6 overflow-hidden rounded-2xl border bg-card">
           <img
-            src={steps[step].src}
-            alt={`Pantalla: ${steps[step].title}`}
+            src={current.src}
+            alt={`Pantalla: ${current.title}`}
             className="block h-auto w-full"
             fetchPriority="high"
           />
