@@ -6,6 +6,8 @@ import { Stage } from "@/components/onboarding/Stage";
 import { ImageScreen } from "@/components/onboarding/ImageScreens";
 import { Interview } from "@/components/onboarding/Interview";
 import { EngineeringProfile } from "@/components/onboarding/EngineeringProfile";
+import { ToolConnections } from "@/components/onboarding/ToolConnections";
+import { connectionSummary } from "@/lib/tool-connections";
 import { engineeringError } from "@/lib/engineering-profile";
 import { toast } from "sonner";
 import { PlanModal } from "@/components/onboarding/Shell";
@@ -46,6 +48,7 @@ const ALL = Object.keys(SCREEN_TITLES).map(Number) as ScreenId[];
 function Current({ screen }: { screen: ScreenId }) {
   if (screen === 2) return <Interview />;
   if (screen === 3) return <EngineeringProfile />;
+  if (screen === 4) return <ToolConnections />;
   if (screen <= 7) return <ImageScreen id={screen} />;
   switch (screen) {
     case 8: return <Radiografia />;
@@ -59,9 +62,12 @@ function Current({ screen }: { screen: ScreenId }) {
 }
 
 function Prototype() {
-  const { screen, go, next, back, canBack, plan, setPlanOpen, interview, interviewDone, engineering, saveEngineering } = useOnboarding();
-  const banner = interviewDone && screen === 4;
+  const { screen, go, next, back, canBack, plan, setPlanOpen, engineering, saveEngineering, connected } = useOnboarding();
   const advance = () => {
+    if (screen === 4 && !connectionSummary(connected).canContinue) {
+      toast.error("Conecta al menos 3 fuentes para continuar a permisos.");
+      return;
+    }
     if (screen === 3) {
       const error = engineeringError(engineering);
       if (error) { toast.error(error); return; }
@@ -73,17 +79,12 @@ function Prototype() {
   const position = screen <= 7 ? `Paso ${screen} de 7` : finding ? `Hallazgo ${finding} de 4` : "Onboarding completado";
   return (
     <div className="min-h-screen bg-muted/60 py-2">
-      {banner && (
-        <div role="status" className="mx-auto mb-2 flex max-w-5xl flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 text-sm">
-          <p className="min-w-0 text-deep">
-            Herramientas que mencionaste: <b>{interview.tools.join(", ")}</b> · se conectan solo con tu permiso
-          </p>
-          <button type="button" onClick={() => go(2)} className="shrink-0 font-semibold text-cta hover:underline">Editar entrevista</button>
-        </div>
-      )}
-      <Stage reserve={banner ? 124 : 76}>
+      {screen === 4 && <div className="sm:hidden"><ToolConnections compact /></div>}
+      <div className={screen === 4 ? "hidden sm:block" : ""}>
+      <Stage reserve={76}>
         <Current screen={screen} />
       </Stage>
+      </div>
 
       {/* Navegación de respaldo, fuera del diseño */}
       {screen === 8 && <div className="px-4 py-3 sm:hidden"><Button asChild className="h-auto w-full whitespace-normal py-3"><Link to="/casos/tickets" search={{ etapa: 1 }}>Entrar a mi espacio de Ingeniería <ChevronRight /></Link></Button></div>}

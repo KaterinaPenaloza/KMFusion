@@ -1,5 +1,6 @@
 import type React from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CONNECTION_STORE, emptyConnections, normalizeConnections, type ConnectionKey, type Connections } from "@/lib/tool-connections";
 import { EMPTY, normalize, type Answers } from "@/lib/interview";
 import { defaultEngineeringProfile, ENGINEERING_STORE, normalizeEngineeringProfile, type EngineeringProfileData } from "@/lib/engineering-profile";
 
@@ -50,8 +51,9 @@ type Ctx = {
   inPlan: (id: string) => boolean;
   planOpen: boolean;
   setPlanOpen: (v: boolean) => void;
-  connected: Record<string, "idle" | "connecting" | "done">;
-  connect: (tool: string) => void;
+  connected: Connections;
+  connect: (tool: ConnectionKey) => void;
+  disconnect: (tool: ConnectionKey) => void;
   toggles: Record<string, boolean>;
   toggle: (key: string, initial: boolean) => void;
   isOn: (key: string, initial: boolean) => boolean;
@@ -73,9 +75,9 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [plan, setPlan] = useState<PlanItem[]>([]);
   const [planOpen, setPlanOpen] = useState(false);
-  const [connected, setConnected] = useState<Ctx["connected"]>({
-    github: "done", jenkins: "done", jira: "done", slack: "idle", drive: "idle",
-  });
+  const [connected, setConnected] = useState<Connections>(emptyConnections);
+  const [connectionsHydrated, setConnectionsHydrated] = useState(false);
+  const connectionTimers = useRef<Partial<Record<ConnectionKey, ReturnType<typeof setTimeout>>>>({});
   const [toggles, setToggles] = useState<Record<string, boolean>>({});
   const [analysisDone, setAnalysisDone] = useState(false);
   const [interview, setInterview] = useState<Answers>(EMPTY);
@@ -85,6 +87,11 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
   // Solo en el navegador: lee respuestas guardadas tras montar (seguro para SSR).
   useEffect(() => {
     try {
+      const raw = window.localStorage.getItem(CONNECTION_STORE);
+      if (raw) setConnected(normalizeConnections(JSON.parse(raw)));
+    } catch { /* conservar las conexiones en memoria */ }
+    setConnectionsHydrated(true);
+    try {
       const raw = window.localStorage.getItem(STORE);
       if (raw) { const clean = normalize(JSON.parse(raw)); setInterview(clean); window.localStorage.setItem(STORE, JSON.stringify(clean)); setInterviewDone(true); }
     } catch { /* ignorar datos corruptos */ }
@@ -92,6 +99,15 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       const raw = window.localStorage.getItem(ENGINEERING_STORE);
       if (raw) setEngineeringDraft(normalizeEngineeringProfile(JSON.parse(raw)));
     } catch { /* el perfil corrupto no afecta a la entrevista */ }
+  }, []);
+
+  useEffect(() => {
+    if (!connectionsHydrated) return;
+    try { window.localStorage.setItem(CONNECTION_STORE, JSON.stringify(connected)); } catch { /* conservar en contexto */ }
+  }, [connected, connectionsHydrated]);
+
+  useEffect(() => () => {
+    Object.values(connectionTimers.current).forEach(clearTimeout);
   }, []);
 
   const saveEngineering = useCallback((p: EngineeringProfileData) => {
@@ -112,10 +128,20 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   }, []);
 
-  const connect = useCallback((tool: string) => {
-    setConnected((c) => ({ ...c, [tool]: "connecting" }));
+  const connect = useCallback((tool: ConnectionKey) => {
+    if (connectionTimers.current[tool]) return;
+    setConnected((c) => c[tool] === "done" ? c : ({ ...c, [tool]: "connecting" }));
     // Conexión simulada: no hay OAuth ni llamadas externas.
-    setTimeout(() => setConnected((c) => ({ ...c, [tool]: "done" })), 1100);
+    connectionTimers.current[tool] = setTimeout(() => {
+      delete connectionTimers.current[tool];
+      setConnected((c) => ({ ...c, [tool]: "done" }));
+    }, 900);
+  }, []);
+
+  const disconnect = useCallback((tool: ConnectionKey) => {
+    clearTimeout(connectionTimers.current[tool]);
+    delete connectionTimers.current[tool];
+    setConnected((c) => ({ ...c, [tool]: "idle" }));
   }, []);
 
   const value = useMemo<Ctx>(() => {
@@ -138,6 +164,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       setPlanOpen,
       connected,
       connect,
+      disconnect,
       toggles,
       toggle: (key, initial) => setToggles((t) => ({ ...t, [key]: !(t[key] ?? initial) })),
       isOn: (key, initial) => toggles[key] ?? initial,
@@ -149,7 +176,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       engineering: engineeringDraft ?? defaultEngineeringProfile(interview),
       saveEngineering,
     };
-  }, [screen, go, plan, planOpen, connected, connect, toggles, analysisDone, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
+  }, [screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysisDone, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }

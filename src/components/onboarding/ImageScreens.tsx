@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Loader2, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { Check, ShieldCheck } from "lucide-react";
 import s1 from "@/assets/onboarding/01-bienvenida.png.asset.json";
 import s2 from "@/assets/onboarding/02-entrevista-myko.png.asset.json";
 import s3 from "@/assets/onboarding/03-caracterizacion-ingenieria.png.asset.json";
@@ -83,7 +82,6 @@ export function ImageScreen({ id }: { id: ScreenId }) {
       {id === 1 && <Hotspot box={[343, 746, 614, 811]} label="Comenzar" onClick={next} />}
       {BACK[id] && <Hotspot box={BACK[id]!} label="Volver" onClick={back} />}
       {id === 3 && <Screen3 />}
-      {id === 4 && <Screen4 />}
       {id === 5 && <Screen5 />}
       {id === 6 && <Screen6 />}
       {id === 7 && <Screen7 />}
@@ -121,60 +119,6 @@ function Screen3() {
           </Hotspot>
         );
       })}
-    </>
-  );
-}
-
-/* 04 · conexiones simuladas */
-function Screen4() {
-  const { connected, connect, next } = useOnboarding();
-  const rows: { key: "slack" | "drive"; box: Box }[] = [
-    { key: "slack", box: [949, 609, 1105, 652] },
-    { key: "drive", box: [949, 712, 1105, 755] },
-  ];
-  const count = Object.values(connected).filter((v) => v === "done").length;
-  const pct = Math.round((count / 5) * 100);
-  const missing = rows.filter((r) => connected[r.key] !== "done");
-  return (
-    <>
-      {rows.map((r) => {
-        const st = connected[r.key];
-        const name = TOOLS[r.key].name;
-        return st === "idle" ? (
-          <Hotspot key={r.key} box={r.box} label={`Conectar ${name}`} onClick={() => connect(r.key)} />
-        ) : (
-          <Patch key={r.key} box={r.box} className="justify-center gap-2 rounded-xl bg-soft text-[18px] font-semibold text-deep">
-            {st === "connecting" ? <><Loader2 className="h-5 w-5 animate-spin" /> Conectando…</> : <><Check className="h-5 w-5" /> Conectado</>}
-          </Patch>
-        );
-      })}
-      {count > 3 && (
-        <>
-          <Patch box={[1250, 304, 1560, 338]} className="bg-card text-[17px] text-muted-foreground">
-            {count} de 5 herramientas conectadas
-          </Patch>
-          <Patch box={[1176, 346, 1618, 373]} className="gap-3 bg-card">
-            <div className="h-3 flex-1 overflow-hidden rounded-full bg-border">
-              <div className="h-full rounded-full bg-cta transition-all duration-500" style={{ width: `${pct}%` }} />
-            </div>
-            <span className="w-12 text-right text-[17px] font-semibold text-foreground">{pct}%</span>
-          </Patch>
-        </>
-      )}
-      <Hotspot
-        box={NEXT[4]!}
-        label="Continuar"
-        onClick={() => {
-          if (missing.length) {
-            toast("Faltan herramientas por conectar", {
-              description: `Conecta ${missing.map((m) => TOOLS[m.key].name).join(" y ")} para completar el mapa (conexión simulada).`,
-              action: { label: "Conectar ahora", onClick: () => missing.forEach((m) => connect(m.key)) },
-            });
-            return;
-          }
-          next();
-        }}
-      />
     </>
   );
 }
