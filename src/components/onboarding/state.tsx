@@ -1,6 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { EMPTY, normalize, type Answers } from "@/lib/interview";
+import { defaultEngineeringProfile, ENGINEERING_STORE, normalizeEngineeringProfile, type EngineeringProfileData } from "@/lib/engineering-profile";
 
 const STORE = "mycelium-entrevista-v1";
 
@@ -59,6 +60,8 @@ type Ctx = {
   interview: Answers;
   interviewDone: boolean;
   saveInterview: (a: Answers) => void;
+  engineering: EngineeringProfileData;
+  saveEngineering: (p: EngineeringProfileData) => void;
 };
 
 // Reusa el mismo contexto si el módulo se recarga en caliente durante el desarrollo,
@@ -77,6 +80,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
   const [analysisDone, setAnalysisDone] = useState(false);
   const [interview, setInterview] = useState<Answers>(EMPTY);
   const [interviewDone, setInterviewDone] = useState(false);
+  const [engineeringDraft, setEngineeringDraft] = useState<EngineeringProfileData | null>(null);
 
   // Solo en el navegador: lee respuestas guardadas tras montar (seguro para SSR).
   useEffect(() => {
@@ -84,6 +88,17 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       const raw = window.localStorage.getItem(STORE);
       if (raw) { const clean = normalize(JSON.parse(raw)); setInterview(clean); window.localStorage.setItem(STORE, JSON.stringify(clean)); setInterviewDone(true); }
     } catch { /* ignorar datos corruptos */ }
+    try {
+      const raw = window.localStorage.getItem(ENGINEERING_STORE);
+      if (raw) setEngineeringDraft(normalizeEngineeringProfile(JSON.parse(raw)));
+    } catch { /* el perfil corrupto no afecta a la entrevista */ }
+  }, []);
+
+  const saveEngineering = useCallback((p: EngineeringProfileData) => {
+    const clean = normalizeEngineeringProfile(p);
+    if (!clean) return;
+    setEngineeringDraft(clean);
+    try { window.localStorage.setItem(ENGINEERING_STORE, JSON.stringify(clean)); } catch { /* conservar en contexto */ }
   }, []);
 
   const saveInterview = useCallback((a: Answers) => {
@@ -131,8 +146,10 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       interview,
       interviewDone,
       saveInterview,
+      engineering: engineeringDraft ?? defaultEngineeringProfile(interview),
+      saveEngineering,
     };
-  }, [screen, go, plan, planOpen, connected, connect, toggles, analysisDone, interview, interviewDone, saveInterview]);
+  }, [screen, go, plan, planOpen, connected, connect, toggles, analysisDone, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }

@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Stage } from "@/components/onboarding/Stage";
 import { ImageScreen } from "@/components/onboarding/ImageScreens";
 import { Interview } from "@/components/onboarding/Interview";
-import { firstName } from "@/lib/interview";
+import { EngineeringProfile } from "@/components/onboarding/EngineeringProfile";
+import { engineeringError } from "@/lib/engineering-profile";
+import { toast } from "sonner";
 import { PlanModal } from "@/components/onboarding/Shell";
 import { Radiografia } from "@/components/onboarding/screens/Radiografia";
 import { Correlaciones, Evidencias, Recomendaciones } from "@/components/onboarding/screens/Correlacion";
@@ -43,6 +45,7 @@ const ALL = Object.keys(SCREEN_TITLES).map(Number) as ScreenId[];
 
 function Current({ screen }: { screen: ScreenId }) {
   if (screen === 2) return <Interview />;
+  if (screen === 3) return <EngineeringProfile />;
   if (screen <= 7) return <ImageScreen id={screen} />;
   switch (screen) {
     case 8: return <Radiografia />;
@@ -56,8 +59,16 @@ function Current({ screen }: { screen: ScreenId }) {
 }
 
 function Prototype() {
-  const { screen, go, next, back, canBack, plan, setPlanOpen, interview, interviewDone } = useOnboarding();
-  const banner = interviewDone && (screen === 3 || screen === 4);
+  const { screen, go, next, back, canBack, plan, setPlanOpen, interview, interviewDone, engineering, saveEngineering } = useOnboarding();
+  const banner = interviewDone && screen === 4;
+  const advance = () => {
+    if (screen === 3) {
+      const error = engineeringError(engineering);
+      if (error) { toast.error(error); return; }
+      saveEngineering(engineering);
+    }
+    next();
+  };
   const finding = FINDING_OF[screen];
   const position = screen <= 7 ? `Paso ${screen} de 7` : finding ? `Hallazgo ${finding} de 4` : "Onboarding completado";
   return (
@@ -65,9 +76,7 @@ function Prototype() {
       {banner && (
         <div role="status" className="mx-auto mb-2 flex max-w-5xl flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 text-sm">
           <p className="min-w-0 text-deep">
-            {screen === 3
-              ? <>Configurando Ingeniería para <b>{firstName(interview)}</b>{interview.goals[0] ? <> · prioridad: {interview.goals[0].toLowerCase()}</> : null}</>
-              : <>Herramientas que mencionaste: <b>{interview.tools.join(", ")}</b> · se conectan solo con tu permiso</>}
+            Herramientas que mencionaste: <b>{interview.tools.join(", ")}</b> · se conectan solo con tu permiso
           </p>
           <button type="button" onClick={() => go(2)} className="shrink-0 font-semibold text-cta hover:underline">Editar entrevista</button>
         </div>
@@ -99,7 +108,7 @@ function Prototype() {
             <ClipboardList className="h-4 w-4" /> Plan ({plan.length})
           </button>
         </div>
-        <button type="button" onClick={next}
+        <button type="button" onClick={advance}
           className="inline-flex items-center gap-1 rounded-lg bg-deep px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-cta">
           Siguiente <ChevronRight className="h-4 w-4" />
         </button>

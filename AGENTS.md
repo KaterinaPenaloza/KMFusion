@@ -34,6 +34,7 @@ use the editor.
 - Screens are laid out at the mockup size 1672x941 and scaled by `Stage`; hotspot coordinates in `ImageScreens.tsx` are mockup pixels, so keep the original images untouched. Why: overlays must line up with the drawn buttons.
 - All prototype state is client-side in `OnboardingProvider` (no backend, no external calls); "add to plan" never writes to external tools. Why: demo with simulated data and human approval.
 - Myko interview (screen 02) is React, driven by pure rules in `src/lib/interview.ts` (tested in `src/test/interview.test.ts`); answers persist in context + localStorage read after mount. Why: deterministic branching, SSR-safe, no real AI.
+- Engineering characterization (screen 03) uses `EngineeringProfile` with pure rules in `src/lib/engineering-profile.ts`; its draft lives in `OnboardingProvider` and hydrates from a separate browser-storage key after mount. Validate both in-screen and fallback forward navigation. Why: editable selections survive navigation without replacing interview answers or bypassing required selections.
 
 ## Casos de uso
 - Use cases live at /casos/* (route files `casos.*.tsx`, UI in `src/components/casos/`), fully separate from the onboarding state. Why: must not affect onboarding screens 1–14.
