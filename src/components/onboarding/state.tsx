@@ -1,3 +1,4 @@
+import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { EMPTY, normalize, type Answers } from "@/lib/interview";
 
@@ -60,7 +61,10 @@ type Ctx = {
   saveInterview: (a: Answers) => void;
 };
 
-const OnboardingContext = createContext<Ctx | null>(null);
+// Reusa el mismo contexto si el módulo se recarga en caliente durante el desarrollo,
+// para que proveedor y consumidores no queden con instancias distintas.
+const g = globalThis as { __myceliumOnboardingCtx?: React.Context<Ctx | null> };
+const OnboardingContext = (g.__myceliumOnboardingCtx ??= createContext<Ctx | null>(null));
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<ScreenId>(1);
