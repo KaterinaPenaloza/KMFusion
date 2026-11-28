@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { EMPTY, type Answers } from "@/lib/interview";
+import { EMPTY, normalize, type Answers } from "@/lib/interview";
 
 const STORE = "mycelium-entrevista-v1";
 
@@ -78,7 +78,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORE);
-      if (raw) { setInterview({ ...EMPTY, ...JSON.parse(raw) }); setInterviewDone(true); }
+      if (raw) { const clean = normalize(JSON.parse(raw)); setInterview(clean); window.localStorage.setItem(STORE, JSON.stringify(clean)); setInterviewDone(true); }
     } catch { /* ignorar datos corruptos */ }
   }, []);
 

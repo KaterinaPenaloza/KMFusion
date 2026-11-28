@@ -15,7 +15,6 @@ export const BOTTLENECK = ["Aprobaciones", "Asignación de responsables", "Prueb
 export const AUTOMATE = ["Reportes operacionales", "Verificación de servicios", "Clasificación de incidentes", "Seguimiento de tareas"] as const;
 export const TOOLS = ["GitHub", "Jenkins", "Jira", "Slack", "Google Drive", "Otras"] as const;
 export const HARDEST = ["En chats", "En tickets", "En documentos", "En la cabeza de alguien", "No lo sé todavía"] as const;
-export const WOW = ["Un mapa de quién sabe qué", "Qué causa nuestros incidentes", "Dónde se nos va el tiempo", "Qué podemos automatizar ya"] as const;
 
 export type Answers = {
   name: string;
@@ -30,16 +29,14 @@ export type Answers = {
   automate: string;
   tools: string[];
   hardest: string;
-  wow: string[];
-  wowText: string;
 };
 
 export const EMPTY: Answers = {
   name: "", role: "", roleOther: "", goals: [], incidentDetect: [], deployWorry: "", deployLink: "",
-  knowledgeWhere: [], bottleneck: "", automate: "", tools: [], hardest: "", wow: [], wowText: "",
+  knowledgeWhere: [], bottleneck: "", automate: "", tools: [], hardest: "",
 };
 
-export type StepId = "intro" | "goals" | "incidents" | "knowledge" | "bottleneck" | "automate" | "tools" | "hardest" | "wow";
+export type StepId = "intro" | "goals" | "incidents" | "knowledge" | "bottleneck" | "automate" | "tools" | "hardest";
 
 /** Preguntas visibles según las respuestas actuales (sin el resumen). */
 export function steps(a: Answers): StepId[] {
@@ -48,11 +45,9 @@ export function steps(a: Answers): StepId[] {
   if (a.goals.includes("Conectar conocimiento disperso")) s.push("knowledge");
   if (a.goals.includes("Detectar cuellos de botella")) s.push("bottleneck");
   if (a.goals.includes("Automatizar tareas repetitivas")) s.push("automate");
-  s.push("tools", "hardest", "wow");
+  s.push("tools", "hardest");
   return s;
 }
-
-export const OPTIONAL: StepId[] = ["wow"];
 
 export function isValid(step: StepId, a: Answers): boolean {
   switch (step) {
@@ -64,11 +59,23 @@ export function isValid(step: StepId, a: Answers): boolean {
     case "automate": return a.automate !== "";
     case "tools": return a.tools.length > 0;
     case "hardest": return a.hardest !== "";
-    case "wow": return true;
   }
 }
 
 /** Limpia respuestas de ramas que ya no aplican, para no guardar estados inválidos. */
+/** Normaliza datos guardados (incluye versiones antiguas con campos ya eliminados). */
+export function normalize(raw: unknown): Answers {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const out: Answers = { ...EMPTY };
+  for (const k of Object.keys(EMPTY) as (keyof Answers)[]) {
+    const v = o[k];
+    if (Array.isArray(EMPTY[k])) { if (Array.isArray(v)) (out as Record<string, unknown>)[k] = v.filter((x) => typeof x === "string"); }
+    else if (typeof v === "string") (out as Record<string, unknown>)[k] = v;
+  }
+  if (out.deployWorry !== "Sí" && out.deployWorry !== "No") out.deployWorry = "";
+  return sanitize(out);
+}
+
 export function sanitize(a: Answers): Answers {
   const g = (x: string) => a.goals.includes(x);
   const inc = g("Reducir incidentes");
@@ -87,7 +94,7 @@ export function sanitize(a: Answers): Answers {
 export const roleLabel = (a: Answers) => (a.role === "Otro" ? a.roleOther.trim() : a.role);
 export const firstName = (a: Answers) => a.name.trim().split(/\s+/)[0] ?? "";
 
-export type Summary = { priority: string; sources: string[]; hypotheses: string[]; first: string[] };
+export type Summary = { priority: string; sources: string[]; hypotheses: string[]; research: string[] };
 
 const TOOL_KEYS = ["GitHub", "Jenkins", "Jira", "Slack", "Google Drive"];
 
@@ -95,7 +102,7 @@ export function summarize(a0: Answers): Summary {
   const a = sanitize(a0);
   const sources = a.tools.filter((t) => TOOL_KEYS.includes(t));
   const hypotheses: string[] = [];
-  const first: string[] = [];
+  const research: string[] = [];
   if (a.goals.includes("Reducir incidentes")) {
     if (a.deployWorry === "Sí") {
       hypotheses.push(a.deployLink === "Tenemos trazabilidad"
@@ -104,27 +111,29 @@ export function summarize(a0: Answers): Summary {
     } else {
       hypotheses.push("Los incidentes podrían repetirse con causas parecidas que hoy no se ven juntas.");
     }
-    first.push("Ordenar en una línea de tiempo cambios, despliegues e incidentes");
+    research.push("Ordenar en una línea de tiempo cambios, despliegues e incidentes");
   }
   if (a.goals.includes("Conectar conocimiento disperso")) {
     hypotheses.push(a.knowledgeWhere.includes("Preguntando a una persona experta")
       ? "Parte de las soluciones depende de preguntarle a pocas personas."
       : `Las soluciones podrían estar repartidas entre ${a.knowledgeWhere.join(", ")}.`);
-    first.push("Armar el mapa de dónde vive cada tipo de conocimiento");
+    research.push("Armar el mapa de dónde vive cada tipo de conocimiento");
   }
   if (a.goals.includes("Detectar cuellos de botella")) {
     hypotheses.push(`El paso de «${a.bottleneck.toLowerCase()}» podría concentrar buena parte de la espera.`);
-    first.push("Medir cuánto tarda cada paso de una solicitud típica");
+    research.push("Medir cuánto tarda cada paso de una solicitud típica");
   }
   if (a.goals.includes("Automatizar tareas repetitivas")) {
     hypotheses.push(`«${a.automate}» podría ser una buena primera tarea para automatizar.`);
-    first.push("Contar cuántas horas semanales se van en tareas repetitivas");
+    research.push("Contar cuántas horas semanales se van en tareas repetitivas");
   }
   if (a.goals.includes("Acelerar onboarding del equipo")) {
-    first.push("Reunir lo que una persona nueva necesita saber en su primera semana");
+    research.push("Reunir lo que una persona nueva necesita saber en su primera semana");
   }
   if (a.hardest === "En la cabeza de alguien") {
     hypotheses.push("Existe riesgo de dependencia de personas clave para resolver problemas.");
   }
-  return { priority: a.goals[0] ?? "", sources, hypotheses, first };
+  if (sources.length >= 2) research.push("Cruzar registros entre fuentes en busca de relaciones que nadie haya señalado todavía");
+  research.push("Señalar riesgos, discrepancias u oportunidades que puedan aparecer, para que tu equipo decida");
+  return { priority: a.goals[0] ?? "", sources, hypotheses, research };
 }

@@ -8,7 +8,7 @@ import jira from "@/assets/brand/jira.png.asset.json";
 import slack from "@/assets/brand/slack.png.asset.json";
 import drive from "@/assets/brand/drive.png.asset.json";
 import {
-  AUTOMATE, BOTTLENECK, DEPLOY_LINK, GOALS, HARDEST, INCIDENT_DETECT, KNOWLEDGE_WHERE, OPTIONAL, ROLES, TOOLS, WOW,
+  AUTOMATE, BOTTLENECK, DEPLOY_LINK, GOALS, HARDEST, INCIDENT_DETECT, KNOWLEDGE_WHERE, ROLES, TOOLS,
   firstName, isValid, roleLabel, sanitize, steps, summarize, type Answers, type StepId,
 } from "@/lib/interview";
 import { useOnboarding } from "./state";
@@ -33,8 +33,7 @@ function prompt(step: StepId, a: Answers): { intro?: string; q: string; hint?: s
     case "bottleneck": return { intro: "Busquemos dónde se atasca el trabajo.", q: "¿Qué paso es el que más retrasa una solicitud?" };
     case "automate": return { intro: "Vamos por las horas que podrías recuperar.", q: "¿Qué tarea repetitiva les cuesta más tiempo?" };
     case "tools": return { intro: `Gracias, ${n}. Ya casi entiendo cómo trabaja tu equipo.`, q: "¿Qué herramientas usan hoy?", hint: "Solo te lo pregunto. Conectaremos cada una más adelante y solo con tu permiso explícito." };
-    case "hardest": return { q: "¿Dónde está la información más difícil de encontrar?" };
-    case "wow": return { intro: "Última pregunta, y es la más divertida.", q: "¿Qué debería mostrarte Mycelium en su primer día para que digas «wow»?", hint: "Opcional. Elige una idea, escribe la tuya o salta esta pregunta." };
+    case "hardest": return { intro: "Última pregunta.", q: "¿Dónde está la información más difícil de encontrar?" };
   }
 }
 
@@ -48,7 +47,6 @@ function answerText(step: StepId, a: Answers): string {
     case "automate": return a.automate;
     case "tools": return a.tools.join(", ");
     case "hardest": return a.hardest;
-    case "wow": return [...a.wow, a.wowText.trim()].filter(Boolean).join(" · ") || "Omitida";
   }
 }
 
@@ -64,13 +62,12 @@ export function Interview() {
   useEffect(() => { headRef.current?.focus(); }, [pos]);
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((p) => sanitize({ ...p, [k]: v }));
-  const toggleIn = (k: "goals" | "incidentDetect" | "knowledgeWhere" | "tools" | "wow", v: string) =>
+  const toggleIn = (k: "goals" | "incidentDetect" | "knowledgeWhere" | "tools", v: string) =>
     setA((p) => sanitize({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
 
   const valid = step ? isValid(step, a) : true;
   const forward = () => { if (valid) setIdx(pos + 1); };
   const backward = () => (pos === 0 ? go(1) : setIdx(pos - 1));
-  const skip = () => { if (step === "wow") { setA((p) => ({ ...p, wow: [], wowText: "" })); setIdx(pos + 1); } };
 
   const history = list.slice(0, pos);
 
@@ -159,11 +156,6 @@ export function Interview() {
               className="inline-flex items-center gap-2 rounded-xl border-2 border-deep/30 px-6 py-3 text-[17px] font-semibold text-deep hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta">
               <ArrowLeft className="h-5 w-5" /> Atrás
             </button>
-            {step && OPTIONAL.includes(step) && (
-              <button type="button" onClick={skip} className="rounded-xl px-5 py-3 text-[17px] font-semibold text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-cta">
-                Omitir
-              </button>
-            )}
             {step ? (
               <button type="button" onClick={forward} disabled={!valid}
                 className="inline-flex items-center gap-2 rounded-xl bg-cta px-8 py-3 text-[17px] font-semibold text-primary-foreground hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta disabled:cursor-not-allowed disabled:opacity-40">
@@ -184,7 +176,7 @@ export function Interview() {
 
 const LABEL: Record<StepId, string> = {
   intro: "Tú y tu rol", goals: "Objetivos", incidents: "Incidentes", knowledge: "Conocimiento",
-  bottleneck: "Cuellos de botella", automate: "Automatización", tools: "Herramientas", hardest: "Información difícil", wow: "Tu «wow»",
+  bottleneck: "Cuellos de botella", automate: "Automatización", tools: "Herramientas", hardest: "Información difícil",
 };
 
 function Bubble({ children, small }: { children: ReactNode; small?: boolean }) {
@@ -216,12 +208,12 @@ const inputCls = "rounded-xl border-2 border-border bg-card px-4 py-3 text-[17px
 function StepInput({ step, a, set, toggleIn }: {
   step: StepId; a: Answers;
   set: <K extends keyof Answers>(k: K, v: Answers[K]) => void;
-  toggleIn: (k: "goals" | "incidentDetect" | "knowledgeWhere" | "tools" | "wow", v: string) => void;
+  toggleIn: (k: "goals" | "incidentDetect" | "knowledgeWhere" | "tools", v: string) => void;
 }) {
   const single = (k: "role" | "bottleneck" | "automate" | "hardest" | "deployLink", opts: readonly string[], label: string) => (
     <Group label={label}>{opts.map((o) => <Chip key={o} on={a[k] === o} onClick={() => set(k, o)}>{o}</Chip>)}</Group>
   );
-  const multi = (k: "goals" | "incidentDetect" | "knowledgeWhere" | "wow", opts: readonly string[], label: string) => (
+  const multi = (k: "goals" | "incidentDetect" | "knowledgeWhere", opts: readonly string[], label: string) => (
     <Group label={label} multi>{opts.map((o) => <Chip multi key={o} on={a[k].includes(o)} onClick={() => toggleIn(k, o)}>{o}</Chip>)}</Group>
   );
   switch (step) {
@@ -305,48 +297,46 @@ function StepInput({ step, a, set, toggleIn }: {
           )}
         </div>
       );
-    case "wow":
-      return (
-        <div className="space-y-4">
-          {multi("wow", WOW, "Ideas para el primer día")}
-          <label className="flex max-w-[820px] flex-col gap-2 text-[15px] font-semibold text-deep">
-            O cuéntalo con tus palabras (opcional)
-            <textarea value={a.wowText} onChange={(e) => set("wowText", e.target.value)} rows={2} maxLength={240}
-              placeholder="Ej. Saber por qué fallan los despliegues de los viernes" className={`${inputCls} resize-none font-normal`} />
-          </label>
-        </div>
-      );
   }
 }
 
 function SummaryView({ a, edit }: { a: Answers; edit: () => void }) {
   const s = summarize(a);
-  const rows: [string, ReactNode][] = [
-    ["Tu prioridad", s.priority],
-    ["Fuentes que conectaremos", s.sources.length ? (
-      <span className="flex flex-wrap gap-2">{s.sources.map((t) => (
-        <span key={t} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-[14px]"><img src={LOGOS[t]} alt="" className="h-4 w-4" />{t}</span>
+  const told: [string, ReactNode][] = [
+    ["Rol", roleLabel(a)],
+    ["Prioridades", a.goals.join(", ")],
+    ["Herramientas", (
+      <span className="flex flex-wrap gap-1.5">{a.tools.map((t) => (
+        <span key={t} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-[13px]">{LOGOS[t] && <img src={LOGOS[t]} alt="" className="h-4 w-4" />}{t}</span>
       ))}</span>
-    ) : "Las definiremos juntos en el siguiente paso"],
-    ["Hipótesis que investigaremos", s.hypotheses.length ? <ul className="list-disc space-y-0.5 pl-5">{s.hypotheses.map((h) => <li key={h}>{h}</li>)}</ul> : "Aún ninguna; partiremos con una exploración general"],
-    ["Lo que Mycelium hará primero", <ul key="f" className="list-disc space-y-0.5 pl-5">{s.first.map((h) => <li key={h}>{h}</li>)}</ul>],
+    )],
+    ["Lo más difícil de encontrar", a.hardest],
   ];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Bubble>
         <h2 tabIndex={-1} className="font-display text-[26px] font-bold text-deep">Entendí esto de {firstName(a)}</h2>
         <span className="block text-[15px] text-muted-foreground">
-          {roleLabel(a)} en Andina Tech. Son hipótesis para verificar con tus datos cuando nos des permiso; todavía no he revisado nada.
+          No necesitas saber qué preguntar. Una vez autorices las fuentes, Mycelium buscará conexiones que podrían importar aunque todavía nadie las haya señalado.
         </span>
       </Bubble>
-      <dl className="mt-4 ml-[76px] grid grid-cols-2 gap-4">
-        {rows.map(([k, v]) => (
-          <div key={k} className="rounded-xl border bg-card p-4">
-            <dt className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">{k}</dt>
-            <dd className="mt-1.5 text-[15px] leading-snug text-deep">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-4 ml-[76px] grid grid-cols-2 gap-4">
+        <section className="rounded-xl border bg-card p-4">
+          <h3 className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">Lo que nos contaste</h3>
+          <dl className="mt-2 space-y-2">
+            {told.map(([k, v]) => (
+              <div key={k}><dt className="text-[13px] text-muted-foreground">{k}</dt><dd className="text-[15px] text-deep">{v}</dd></div>
+            ))}
+          </dl>
+        </section>
+        <section className="rounded-xl border border-cta/40 bg-soft/50 p-4">
+          <h3 className="text-[13px] font-semibold uppercase tracking-wider text-cta">Lo que Mycelium investigará por su cuenta, con tu permiso</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-snug text-deep">
+            {[...s.research, ...s.hypotheses.map((h) => `Verificar: ${h.charAt(0).toLowerCase()}${h.slice(1)}`)].map((h) => <li key={h}>{h}</li>)}
+          </ul>
+          <p className="mt-2 text-[13px] text-muted-foreground">Son líneas de investigación, no resultados. Todo será hipótesis hasta revisarlo con tu equipo.</p>
+        </section>
+      </div>
       <div className="mt-3 ml-[76px] flex items-center gap-4">
         <button type="button" onClick={edit} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-cta hover:bg-soft focus-visible:outline-2 focus-visible:outline-cta">
           <Pencil className="h-4 w-4" /> Editar respuestas
