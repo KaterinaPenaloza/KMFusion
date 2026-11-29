@@ -11,6 +11,7 @@ import { PermissionsAmanita } from "@/components/onboarding/PermissionsAmanita";
 import { KnowledgeMap } from "@/components/onboarding/KnowledgeMap";
 import { AnalysisInicial } from "@/components/onboarding/AnalysisInicial";
 import { isAnalysisComplete } from "@/lib/analysis";
+import { FindingGuard } from "@/components/onboarding/FindingGuard";
 import { permissionSummary } from "@/lib/permissions";
 import { connectionSummary } from "@/lib/tool-connections";
 import { engineeringError } from "@/lib/engineering-profile";
@@ -58,9 +59,20 @@ function Current({ screen }: { screen: ScreenId }) {
   if (screen === 6) return <KnowledgeMap />;
   if (screen === 7) return <AnalysisInicial />;
   if (screen <= 7) return <ImageScreen id={screen} />;
+  if (screen >= 10) return <FindingGuard screen={screen}><Finding screen={screen} /></FindingGuard>;
   switch (screen) {
     case 8: return <Radiografia />;
     case 9: return <Correlaciones />;
+    case 10: return <Evidencias />;
+    case 11: return <Recomendaciones />;
+    case 12: return <Dependencia />;
+    case 13: return <Cuellos />;
+    default: return <Automatizacion />;
+  }
+}
+
+function Finding({ screen }: { screen: ScreenId }) {
+  switch (screen) {
     case 10: return <Evidencias />;
     case 11: return <Recomendaciones />;
     case 12: return <Dependencia />;
@@ -102,7 +114,9 @@ function Prototype() {
       {screen === 5 && <div className="sm:hidden"><PermissionsAmanita compact /></div>}
       {screen === 6 && <div className="sm:hidden"><KnowledgeMap compact /></div>}
       {screen === 7 && <div className="sm:hidden"><AnalysisInicial compact /></div>}
-      <div className={screen >= 4 && screen <= 7 ? "hidden sm:block" : ""}>
+      {screen === 8 && <div className="sm:hidden"><Radiografia compact /></div>}
+      {screen === 9 && <div className="sm:hidden"><Correlaciones compact /></div>}
+      <div className={screen >= 4 && screen <= 9 ? "hidden sm:block" : ""}>
       <Stage reserve={76}>
         <Current screen={screen} />
       </Stage>

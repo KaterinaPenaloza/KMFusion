@@ -32,3 +32,15 @@ describe("análisis inicial simulado", () => {
     expect(activityFor([]).flat()).toHaveLength(0);
   });
 });
+
+import { findingAccess } from "@/lib/analysis";
+describe("acceso a pantallas de hallazgo", () => {
+  const run = { progress: 100, paused: false, key: analysisKey(["gh-pr", "jk-hist", "ji-inc"]) };
+  it("sin permisos, análisis pendiente, parcial y listo", () => {
+    expect(findingAccess([], [], emptyAnalysis(), ["jira"]).state).toBe("none");
+    expect(findingAccess(["ji-inc"], ["jira"], emptyAnalysis(), ["jira"]).state).toBe("pending");
+    const auth = ["gh-pr", "jk-hist", "ji-inc"];
+    expect(findingAccess(auth, ["github", "jenkins", "jira"], run, ["jira", "slack"])).toEqual({ state: "partial", missing: ["slack"] });
+    expect(findingAccess(auth, ["github", "jenkins", "jira"], run, ["github", "jenkins", "jira"]).state).toBe("ready");
+  });
+});

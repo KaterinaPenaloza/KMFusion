@@ -68,3 +68,16 @@ export function normalizeAnalysis(value: unknown): AnalysisRun {
   const r = value as Record<string, unknown>;
   return typeof r["key"] === "string" && r["progress"] === 100 ? { progress: 100, paused: false, key: r["key"] } : emptyAnalysis();
 }
+
+/** Fuentes que necesita cada pantalla de hallazgo (09–14) para mostrar datos. */
+export const FINDING_SOURCES: Record<number, ConnectionKey[]> = {
+  9: ["github", "jenkins", "jira"], 10: ["github", "jenkins", "jira"], 11: ["github", "jenkins", "jira"],
+  12: ["jira", "slack", "drive"], 13: ["jira", "slack"], 14: ["jira", "jenkins", "drive", "slack"],
+};
+export type FindingAccess = { state: "none" | "pending" | "partial" | "ready"; missing: ConnectionKey[] };
+export function findingAccess(authorized: string[], authorizedSources: ConnectionKey[], run: AnalysisRun, required: ConnectionKey[]): FindingAccess {
+  const missing = required.filter((t) => !authorizedSources.includes(t));
+  if (!authorized.length) return { state: "none", missing };
+  if (!isAnalysisComplete(run, authorized)) return { state: "pending", missing };
+  return { state: missing.length ? "partial" : "ready", missing };
+}

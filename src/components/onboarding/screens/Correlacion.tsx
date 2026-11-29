@@ -58,7 +58,7 @@ function Dots({ size = "h-9 w-9" }: { size?: string }) {
   </div>;
 }
 
-export function Correlaciones() {
+export function Correlaciones({ compact = false }: { compact?: boolean }) {
   const { go, permissions, connected, analysis, hydrated } = useOnboarding();
   const [timeline, setTimeline] = useState(false);
   const [how, setHow] = useState(false);
@@ -72,6 +72,40 @@ export function Correlaciones() {
     </div>
   );
   const subtitle = <span className="flex flex-wrap items-center gap-3">Mycelium cruzó despliegues e incidentes y detectó una coincidencia temporal. <span className="rounded-full bg-warn/25 px-3 py-0.5 text-[13px] font-semibold text-foreground">Patrón posible · no demuestra causa</span></span>;
+
+  if (compact) {
+    return (
+      <div className="space-y-4 px-4 py-5">
+        <div><h1 className="font-display text-[25px] font-extrabold leading-tight text-deep">Los incidentes se repiten después de desplegar</h1>
+          <p className="mt-1 text-[14px] text-muted-foreground">Mycelium cruzó despliegues e incidentes y detectó una coincidencia temporal.</p>
+          <span className="mt-2 inline-block rounded-full bg-warn/25 px-2.5 py-0.5 text-[12.5px] font-semibold">Patrón posible · no demuestra causa</span></div>
+        {state === "loading" ? null : state !== "ready" ? (
+          <div className="rounded-2xl border border-dashed bg-card p-5 text-center">
+            <p className="font-display text-[19px] font-bold text-deep">{state === "none" ? "Aún no hay fuentes autorizadas" : state === "pending" ? "Análisis pendiente" : "Falta acceso para este cruce"}</p>
+            <Button className="mt-4 w-full" onClick={() => go(state === "pending" ? 7 : 5)}>{state === "pending" ? "Ir al análisis inicial" : "Revisar permisos"}</Button>
+          </div>
+        ) : (<>
+          <section className="rounded-2xl border border-cta/30 bg-linear-to-br from-soft to-card p-5">
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Últimos 3 meses · Datos ficticios</p>
+            <p className="mt-2 font-display text-[52px] font-extrabold leading-none text-deep">7<span className="text-[24px] text-muted-foreground"> de 10</span></p>
+            <p className="mt-1 text-[15px] font-semibold text-deep">incidentes ocurrieron en las 24 h posteriores a un despliegue</p>
+            <div className="mt-3"><Dots size="h-6 w-6" /></div>
+          </section>
+          <section className="rounded-2xl border bg-card p-4">
+            <h2 className="font-display text-[17px] font-bold text-deep">Un ejemplo: 25 de noviembre</h2>
+            <ol className="mt-3 space-y-2">{STEPS.map((st) => <li key={st.k}>
+              <div className="flex items-center gap-3 rounded-xl border bg-background p-3"><img src={TOOLS[st.k].logo} alt="" className="h-8 w-8 shrink-0 object-contain" /><div className="min-w-0"><p className="text-[12px] font-semibold text-muted-foreground">{TOOLS[st.k].name} · {st.time}</p><p className="text-[14px] font-semibold text-deep">{st.what}</p></div></div>
+              {st.gap && <p className="py-1 text-center text-[12px] font-semibold text-cta">↓ {st.gap}</p>}
+            </li>)}</ol>
+            <p className="mt-2 text-[12.5px] text-muted-foreground">Es una coincidencia, no prueba de que el cambio causó la falla.</p>
+          </section>
+          <p className="rounded-xl bg-soft/60 p-3 text-[13.5px] text-muted-foreground">De los 7, <span className="font-semibold text-foreground">5 incluían cambios en autenticación</span>.</p>
+          <Button onClick={() => go(10)} className="h-12 w-full bg-cta text-[16px]">Revisar las evidencias <ArrowRight /></Button>
+          <Button variant="outline" onClick={() => go(8)} className="w-full"><ArrowLeft /> Volver a Radiografía</Button>
+        </>)}
+      </div>
+    );
+  }
 
   if (state !== "ready") {
     const cfg = state === "none" ? { title: "Aún no hay fuentes autorizadas", text: "Este hallazgo solo se muestra con permisos de lectura confirmados.", to: 5 as const, cta: "Revisar permisos" }

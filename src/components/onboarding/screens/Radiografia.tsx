@@ -29,7 +29,7 @@ function SourceIcons({ tools }: { tools: ConnectionKey[] }) {
   return <span className="flex -space-x-1.5">{tools.map((t) => <span key={t} title={TOOLS[t].name} className="flex h-8 w-8 items-center justify-center rounded-full border bg-card shadow-sm"><img src={TOOLS[t].logo} alt={TOOLS[t].name} className="h-5 w-5 object-contain" /></span>)}</span>;
 }
 
-export function Radiografia() {
+export function Radiografia({ compact = false }: { compact?: boolean }) {
   const { go, interview, interviewDone, permissions, connected, analysis, hydrated } = useOnboarding();
   const [kpisOpen, setKpisOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
@@ -48,6 +48,44 @@ export function Radiografia() {
     </div>
   );
   const subtitle = <span className="flex items-center gap-3">Ingeniería · Andina Tech · análisis de ejemplo <MockTag /></span>;
+
+  if (compact) {
+    return (
+      <div className="space-y-4 px-4 py-5">
+        <div><h1 className="font-display text-[26px] font-extrabold leading-tight text-deep">{state === "ready" && heroReady ? "Encontramos algo importante" : "Tu Radiografía Inteligente"}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground">Ingeniería · Andina Tech · análisis de ejemplo <MockTag /></p></div>
+        {state === "loading" ? null : state !== "ready" ? (
+          <div className="rounded-2xl border border-dashed bg-card p-5 text-center">
+            <p className="font-display text-[20px] font-bold text-deep">{state === "none" ? "Aún no hay fuentes autorizadas" : "Análisis pendiente"}</p>
+            <Button className="mt-4 w-full" onClick={() => go(state === "none" ? 5 : 7)}>{state === "none" ? "Revisar permisos" : "Ir al análisis inicial"}</Button>
+          </div>
+        ) : (<>
+          {heroReady ? (
+            <section className="rounded-2xl border border-cta/30 bg-linear-to-br from-soft to-card p-5">
+              <p className="flex items-center gap-2 text-[14px] text-deep"><img src={cordy.url} alt="" className="h-8 w-8" /> Encontré una conexión que quizás no habías visto.</p>
+              <p className="mt-3 font-display text-[56px] font-extrabold leading-none text-deep">7<span className="text-[28px] text-muted-foreground">/10</span></p>
+              <p className="mt-1 text-[17px] font-semibold text-deep">incidentes aparecen después de un despliegue</p>
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-warn/25 px-2.5 py-1 text-[12.5px] font-semibold"><Info className="h-3.5 w-3.5" /> Posible patrón · no implica causalidad</p>
+              <Button onClick={() => go(9)} className="mt-4 h-12 w-full bg-cta text-[16px]">Explorar correlaciones <ArrowRight /></Button>
+            </section>
+          ) : (
+            <section className="rounded-2xl border border-dashed bg-card p-5">
+              <p className="font-display text-[18px] font-bold text-deep">Un cruce de información está bloqueado</p>
+              <p className="mt-1 text-[14px] text-muted-foreground">Falta: {names(HERO_SOURCES.filter((t) => !sum.authorizedSources.includes(t)))}.</p>
+              <Button className="mt-3 w-full" onClick={() => go(5)}>Revisar permisos</Button>
+            </section>
+          )}
+          <div className="grid grid-cols-3 gap-2">{kpis.map((k) => <div key={k.label} className="rounded-xl border bg-card p-3"><p className="font-display text-[22px] font-extrabold text-deep">{k.value}</p><p className="text-[12px] text-muted-foreground">{k.label}</p></div>)}</div>
+          <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">También encontramos</h2>
+          <ul className="space-y-2">{MORE.map((f) => { const ok = has(f.sources); return (
+            <li key={f.n} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3">
+              <div className="min-w-0"><p className="text-[15px] font-bold text-deep">{f.title}</p><p className="text-[13px] text-muted-foreground">{ok ? f.text : "Requiere más permisos"}</p></div>
+              <Button size="sm" variant="outline" onClick={() => go(ok ? f.to : 5)}>{ok ? "Ver detalle" : "Permisos"}</Button>
+            </li>); })}</ul>
+        </>)}
+      </div>
+    );
+  }
 
   if (state !== "ready") {
     const cfg = state === "none"
