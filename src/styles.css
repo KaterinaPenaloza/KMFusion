@@ -188,7 +188,9 @@
 @utility km-breathe { animation: km-breathe 5s ease-in-out infinite; }
 @utility km-halo { animation: km-halo 5s ease-in-out infinite; }
 @utility km-float { animation: km-float 6s ease-in-out infinite; }
+@keyframes an-spin { to { transform: rotate(360deg); } }
+@utility an-spin { animation: an-spin 18s linear infinite; }
 @utility km-in { animation: km-in .45s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .km-flow, .km-breathe, .km-halo, .km-float, .km-in { animation: none; }
+  .km-flow, .km-breathe, .km-halo, .km-float, .km-in, .an-spin { animation: none; }
 }

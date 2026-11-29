@@ -1,6 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CONNECTION_STORE, emptyConnections, normalizeConnections, type ConnectionKey, type Connections } from "@/lib/tool-connections";
+import { emptyAnalysis, type AnalysisRun } from "@/lib/analysis";
 import { confirmPermissions as confirmSnapshot, defaultPermissions, normalizePermissions, PERMISSION_STORE, toggleScope, type PermissionState } from "@/lib/permissions";
 import { EMPTY, normalize, type Answers } from "@/lib/interview";
 import { defaultEngineeringProfile, ENGINEERING_STORE, normalizeEngineeringProfile, type EngineeringProfileData } from "@/lib/engineering-profile";
@@ -58,8 +59,8 @@ type Ctx = {
   toggles: Record<string, boolean>;
   toggle: (key: string, initial: boolean) => void;
   isOn: (key: string, initial: boolean) => boolean;
-  analysisDone: boolean;
-  setAnalysisDone: (v: boolean) => void;
+  analysis: AnalysisRun;
+  setAnalysis: React.Dispatch<React.SetStateAction<AnalysisRun>>;
   interview: Answers;
   interviewDone: boolean;
   saveInterview: (a: Answers) => void;
@@ -84,7 +85,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
   const [connectionsHydrated, setConnectionsHydrated] = useState(false);
   const connectionTimers = useRef<Partial<Record<ConnectionKey, ReturnType<typeof setTimeout>>>>({});
   const [toggles, setToggles] = useState<Record<string, boolean>>({});
-  const [analysisDone, setAnalysisDone] = useState(false);
+  const [analysis, setAnalysis] = useState<AnalysisRun>(emptyAnalysis);
   const [interview, setInterview] = useState<Answers>(EMPTY);
   const [interviewDone, setInterviewDone] = useState(false);
   const [permissions, setPermissions] = useState<PermissionState>(defaultPermissions);
@@ -188,8 +189,8 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       toggles,
       toggle: (key, initial) => setToggles((t) => ({ ...t, [key]: !(t[key] ?? initial) })),
       isOn: (key, initial) => toggles[key] ?? initial,
-      analysisDone,
-      setAnalysisDone,
+      analysis,
+      setAnalysis,
       interview,
       interviewDone,
       saveInterview,
@@ -200,7 +201,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       setPermissionSelection,
       confirmPermissions: () => setPermissions((p) => confirmSnapshot(p, connected)),
     };
-  }, [permissions, togglePermission, setPermissionSelection, screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysisDone, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
+  }, [permissions, togglePermission, setPermissionSelection, screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysis, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }

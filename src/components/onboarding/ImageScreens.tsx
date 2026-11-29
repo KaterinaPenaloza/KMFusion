@@ -79,7 +79,6 @@ export function ImageScreen({ id }: { id: ScreenId }) {
       {id === 1 && <Hotspot box={[343, 746, 614, 811]} label="Comenzar" onClick={next} />}
       {BACK[id] && <Hotspot box={BACK[id]!} label="Volver" onClick={back} />}
       {id === 3 && <Screen3 />}
-      {id === 7 && <Screen7 />}
       {id !== 1 && id !== 4 && id !== 5 && NEXT[id] && (
         <Hotspot
           box={NEXT[id]!}
@@ -119,32 +118,3 @@ function Screen3() {
 }
 
 /* 07 · el análisis llega al 100% */
-function Screen7() {
-  const { analysisDone, setAnalysisDone } = useOnboarding();
-  const [pct, setPct] = useState(analysisDone ? 100 : 78);
-  useEffect(() => {
-    if (pct >= 100) { setAnalysisDone(true); return; }
-    const t = setTimeout(() => setPct((p) => Math.min(100, p + 2)), 90);
-    return () => clearTimeout(t);
-  }, [pct, setAnalysisDone]);
-  const done = pct >= 100;
-  return (
-    <>
-      <div role="status" aria-live="polite" className="sr-only">{done ? "Análisis completado" : `Analizando: ${pct}%`}</div>
-      <Patch box={[1010, 482, 1066, 508]} className="justify-end bg-soft text-[16px] font-semibold text-foreground">
-        {done ? <span className="text-[13px] font-normal">Completado</span> : `${pct}%`}
-      </Patch>
-      {done && (
-        <Patch box={[598, 527, 630, 557]} className="justify-center bg-card">
-          <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-cta text-primary-foreground"><Check className="h-4 w-4" strokeWidth={3} /></span>
-        </Patch>
-      )}
-      <Patch box={[330, 598, 1070, 628]} className="gap-4 bg-card">
-        <div className="h-[15px] flex-1 overflow-hidden rounded-full bg-border">
-          <div className="h-full rounded-full bg-cta transition-all" style={{ width: `${pct}%` }} />
-        </div>
-        <span className="w-14 text-right text-[22px] font-semibold text-foreground">{pct}%</span>
-      </Patch>
-    </>
-  );
-}
