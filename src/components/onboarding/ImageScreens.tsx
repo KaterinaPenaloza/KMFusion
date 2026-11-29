@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, ShieldCheck } from "lucide-react";
+import { Check } from "lucide-react";
 import s1 from "@/assets/onboarding/01-bienvenida.png.asset.json";
 import s2 from "@/assets/onboarding/02-entrevista-myko.png.asset.json";
 import s3 from "@/assets/onboarding/03-caracterizacion-ingenieria.png.asset.json";
@@ -7,10 +7,7 @@ import s4 from "@/assets/onboarding/04-conexion-herramientas.png.asset.json";
 import s5 from "@/assets/onboarding/05-permisos-amanita.png.asset.json";
 import s6 from "@/assets/onboarding/06-mapa-conocimiento.png.asset.json";
 import s7 from "@/assets/onboarding/07-analisis-inicial.png.asset.json";
-import amanita from "@/assets/brand/amanita.png.asset.json";
 import { useOnboarding, type ScreenId } from "./state";
-import { Modal } from "./ui";
-import { SourceModal, TOOLS, type ToolKey } from "./sources";
 
 export const IMAGE_SRC: Record<number, string> = {
   1: s1.url, 2: s2.url, 3: s3.url, 4: s4.url, 5: s5.url, 6: s6.url, 7: s7.url,
@@ -82,8 +79,6 @@ export function ImageScreen({ id }: { id: ScreenId }) {
       {id === 1 && <Hotspot box={[343, 746, 614, 811]} label="Comenzar" onClick={next} />}
       {BACK[id] && <Hotspot box={BACK[id]!} label="Volver" onClick={back} />}
       {id === 3 && <Screen3 />}
-      {id === 5 && <Screen5 />}
-      {id === 6 && <Screen6 />}
       {id === 7 && <Screen7 />}
       {id !== 1 && id !== 4 && id !== 5 && NEXT[id] && (
         <Hotspot
@@ -119,101 +114,6 @@ function Screen3() {
           </Hotspot>
         );
       })}
-    </>
-  );
-}
-
-/* 05 · permisos solo lectura */
-const PERMS: { key: string; label: string; x: number; y: number; on: boolean; tool: ToolKey }[] = [
-  { key: "gh-repo", label: "GitHub: Repositorios", x: 665, y: 293, on: true, tool: "github" },
-  { key: "gh-pr", label: "GitHub: Pull requests", x: 853, y: 293, on: true, tool: "github" },
-  { key: "gh-iss", label: "GitHub: Issues", x: 665, y: 331, on: true, tool: "github" },
-  { key: "gh-code", label: "GitHub: Código (lectura)", x: 853, y: 331, on: false, tool: "github" },
-  { key: "jk-pipe", label: "Jenkins: Pipelines", x: 665, y: 405, on: true, tool: "jenkins" },
-  { key: "jk-hist", label: "Jenkins: Historial de builds", x: 853, y: 405, on: true, tool: "jenkins" },
-  { key: "jk-logs", label: "Jenkins: Logs de ejecución", x: 665, y: 441, on: false, tool: "jenkins" },
-  { key: "ji-inc", label: "Jira: Incidentes", x: 665, y: 505, on: true, tool: "jira" },
-  { key: "ji-task", label: "Jira: Tareas", x: 853, y: 505, on: true, tool: "jira" },
-  { key: "ji-back", label: "Jira: Backlog", x: 665, y: 543, on: true, tool: "jira" },
-  { key: "ji-com", label: "Jira: Comentarios", x: 853, y: 543, on: false, tool: "jira" },
-  { key: "sl-msg", label: "Slack: Mensajes (lectura)", x: 665, y: 608, on: true, tool: "slack" },
-  { key: "sl-file", label: "Slack: Archivos compartidos", x: 866, y: 608, on: false, tool: "slack" },
-  { key: "sl-men", label: "Slack: Menciones al equipo", x: 665, y: 646, on: true, tool: "slack" },
-  { key: "dr-doc", label: "Drive: Documentos", x: 669, y: 710, on: true, tool: "drive" },
-  { key: "dr-man", label: "Drive: Manuales", x: 866, y: 710, on: true, tool: "drive" },
-  { key: "dr-proc", label: "Drive: Procedimientos", x: 669, y: 748, on: true, tool: "drive" },
-  { key: "dr-otr", label: "Drive: Otros", x: 866, y: 748, on: false, tool: "drive" },
-];
-function Screen5() {
-  const { toggle, isOn, next } = useOnboarding();
-  const [open, setOpen] = useState(false);
-  const active = PERMS.filter((p) => isOn(p.key, p.on));
-  return (
-    <>
-      {PERMS.map((p) => {
-        const on = isOn(p.key, p.on);
-        return (
-          <Hotspot key={p.key} box={[p.x - 16, p.y - 17, p.x + 150, p.y + 17]} label={p.label} pressed={on}
-            onClick={() => toggle(p.key, p.on)} className="rounded-md">
-            <span
-              className={`absolute flex h-[26px] w-[26px] items-center justify-center rounded-[5px] border-2 ${on ? "border-cta bg-cta text-primary-foreground" : "border-border bg-card"}`}
-              style={{ left: 3, top: 4 }}
-            >
-              {on && <Check className="h-4 w-4" strokeWidth={3} />}
-            </span>
-          </Hotspot>
-        );
-      })}
-      <Hotspot box={NEXT[5]!} label="Continuar" onClick={() => setOpen(true)} />
-      <Modal
-        open={open}
-        onOpenChange={setOpen}
-        title="Amanita validó tus permisos"
-        description="Revisión simulada. Mycelium no obtiene accesos reales en este prototipo."
-        icon={<img src={amanita.url} alt="" className="h-12 w-12 rounded-full" />}
-        confirmLabel="Confirmar permisos de solo lectura"
-        onConfirm={() => { setOpen(false); next(); }}
-      >
-        <ul className="space-y-2 text-sm">
-          {[
-            "Todos los accesos son de solo lectura: no se crean, editan ni borran datos.",
-            "Se respetan los permisos que ya existen en cada herramienta.",
-            "Las conexiones se pueden revocar en cualquier momento.",
-            `${active.length} de ${PERMS.length} tipos de información seleccionados.`,
-          ].map((t) => (
-            <li key={t} className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cta" />{t}</li>
-          ))}
-        </ul>
-        <div className="mt-4 grid grid-cols-5 gap-2">
-          {(Object.keys(TOOLS) as ToolKey[]).map((k) => (
-            <div key={k} className="rounded-lg border p-2 text-center">
-              <img src={TOOLS[k].logo} alt="" className="mx-auto h-7 w-7 rounded" />
-              <p className="mt-1 text-xs font-medium">{TOOLS[k].name}</p>
-              <p className="text-[11px] text-muted-foreground">{active.filter((a) => a.tool === k).length} ámbitos</p>
-            </div>
-          ))}
-        </div>
-      </Modal>
-    </>
-  );
-}
-
-/* 06 · mapa: cada fuente abre su detalle */
-function Screen6() {
-  const [tool, setTool] = useState<ToolKey | null>(null);
-  const nodes: { key: ToolKey; box: Box }[] = [
-    { key: "github", box: [609, 265, 822, 337] },
-    { key: "jira", box: [348, 381, 573, 455] },
-    { key: "jenkins", box: [853, 381, 1089, 455] },
-    { key: "slack", box: [354, 561, 576, 650] },
-    { key: "drive", box: [850, 561, 1084, 650] },
-  ];
-  return (
-    <>
-      {nodes.map((n) => (
-        <Hotspot key={n.key} box={n.box} label={`Ver datos de ${TOOLS[n.key].name}`} onClick={() => setTool(n.key)} />
-      ))}
-      <SourceModal tool={tool} onClose={() => setTool(null)} />
     </>
   );
 }

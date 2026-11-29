@@ -7,7 +7,7 @@ import { Modal } from "./ui";
 
 export type ToolKey = "github" | "jenkins" | "jira" | "slack" | "drive";
 
-export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; stat: string; records: string[] }> = {
+export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; stat: string; records: string[]; recordScopes: string[] }> = {
   github: {
     name: "GitHub", logo: github.url, what: "Código, pull requests y cambios", stat: "1.342 commits en 3 repositorios",
     records: [
@@ -16,6 +16,8 @@ export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; 
       "21 nov 09:22 · PR #471 merge · auth-service · actualización de dependencia jwt",
       "18 nov 15:05 · PR #466 merge · api-gateway · límites de tasa",
     ],
+    // Ámbito de lectura al que pertenece cada registro (mismo orden).
+    recordScopes: ["gh-pr","gh-pr","gh-pr","gh-pr"],
   },
   jenkins: {
     name: "Jenkins", logo: jenkins.url, what: "Pipelines y despliegues", stat: "31 despliegues en 3 meses",
@@ -25,6 +27,8 @@ export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; 
       "18 nov 16:30 · api-gateway #88 · deploy v1.9.0 · éxito",
       "14 nov 10:45 · web-app #301 · deploy v3.2.1 · éxito",
     ],
+    // Ámbito de lectura al que pertenece cada registro (mismo orden).
+    recordScopes: ["jk-hist","jk-hist","jk-hist","jk-hist"],
   },
   jira: {
     name: "Jira", logo: jira.url, what: "Incidentes, tareas y solicitudes", stat: "87 incidentes en 3 meses",
@@ -34,6 +38,8 @@ export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; 
       "18 nov 19:44 · INC-1024 · Latencia alta en api-gateway · prioridad alta",
       "12 nov 08:15 · INC-1012 · Caída de servicio de reportes · prioridad media",
     ],
+    // Ámbito de lectura al que pertenece cada registro (mismo orden).
+    recordScopes: ["ji-inc","ji-inc","ji-inc","ji-inc"],
   },
   slack: {
     name: "Slack", logo: slack.url, what: "Conversaciones del equipo", stat: "4.680 mensajes en 3 canales",
@@ -42,6 +48,8 @@ export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; 
       "25 nov 13:45 · #incidentes · \"revirtiendo a v2.4.3 mientras revisamos\"",
       "21 nov 15:10 · #infra · \"lo reviso yo, es el mismo caso de siempre\"",
     ],
+    // Ámbito de lectura al que pertenece cada registro (mismo orden).
+    recordScopes: ["sl-msg","sl-msg","sl-msg"],
   },
   drive: {
     name: "Google Drive", logo: drive.url, what: "Documentación y manuales", stat: "248 documentos en 2 carpetas",
@@ -50,6 +58,8 @@ export const TOOLS: Record<ToolKey, { name: string; logo: string; what: string; 
       "Procedimiento de rotación de certificados · borrador",
       "Guía de onboarding técnico · actualizado hace 2 meses",
     ],
+    // Ámbito de lectura al que pertenece cada registro (mismo orden).
+    recordScopes: ["dr-man","dr-proc","dr-doc"],
   },
 };
 

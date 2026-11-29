@@ -7,6 +7,9 @@ import { ImageScreen } from "@/components/onboarding/ImageScreens";
 import { Interview } from "@/components/onboarding/Interview";
 import { EngineeringProfile } from "@/components/onboarding/EngineeringProfile";
 import { ToolConnections } from "@/components/onboarding/ToolConnections";
+import { PermissionsAmanita } from "@/components/onboarding/PermissionsAmanita";
+import { KnowledgeMap } from "@/components/onboarding/KnowledgeMap";
+import { permissionSummary } from "@/lib/permissions";
 import { connectionSummary } from "@/lib/tool-connections";
 import { engineeringError } from "@/lib/engineering-profile";
 import { toast } from "sonner";
@@ -49,6 +52,8 @@ function Current({ screen }: { screen: ScreenId }) {
   if (screen === 2) return <Interview />;
   if (screen === 3) return <EngineeringProfile />;
   if (screen === 4) return <ToolConnections />;
+  if (screen === 5) return <PermissionsAmanita />;
+  if (screen === 6) return <KnowledgeMap />;
   if (screen <= 7) return <ImageScreen id={screen} />;
   switch (screen) {
     case 8: return <Radiografia />;
@@ -62,10 +67,14 @@ function Current({ screen }: { screen: ScreenId }) {
 }
 
 function Prototype() {
-  const { screen, go, next, back, canBack, plan, setPlanOpen, engineering, saveEngineering, connected } = useOnboarding();
+  const { screen, go, next, back, canBack, plan, setPlanOpen, engineering, saveEngineering, connected, permissions } = useOnboarding();
   const advance = () => {
     if (screen === 4 && !connectionSummary(connected).canContinue) {
       toast.error("Conecta al menos 3 fuentes para continuar a permisos.");
+      return;
+    }
+    if ((screen === 5 || screen === 6) && !permissionSummary(permissions, connected).canContinue) {
+      toast.error(screen === 5 ? "Revisa y confirma los permisos de lectura para continuar." : "No hay ámbitos autorizados para analizar. Confirma permisos en el paso 5.");
       return;
     }
     if (screen === 3) {
@@ -80,7 +89,9 @@ function Prototype() {
   return (
     <div className="min-h-screen bg-muted/60 py-2">
       {screen === 4 && <div className="sm:hidden"><ToolConnections compact /></div>}
-      <div className={screen === 4 ? "hidden sm:block" : ""}>
+      {screen === 5 && <div className="sm:hidden"><PermissionsAmanita compact /></div>}
+      {screen === 6 && <div className="sm:hidden"><KnowledgeMap compact /></div>}
+      <div className={screen >= 4 && screen <= 6 ? "hidden sm:block" : ""}>
       <Stage reserve={76}>
         <Current screen={screen} />
       </Stage>

@@ -1,6 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CONNECTION_STORE, emptyConnections, normalizeConnections, type ConnectionKey, type Connections } from "@/lib/tool-connections";
+import { confirmPermissions as confirmSnapshot, defaultPermissions, normalizePermissions, PERMISSION_STORE, toggleScope, type PermissionState } from "@/lib/permissions";
 import { EMPTY, normalize, type Answers } from "@/lib/interview";
 import { defaultEngineeringProfile, ENGINEERING_STORE, normalizeEngineeringProfile, type EngineeringProfileData } from "@/lib/engineering-profile";
 
@@ -63,6 +64,10 @@ type Ctx = {
   interviewDone: boolean;
   saveInterview: (a: Answers) => void;
   engineering: EngineeringProfileData;
+  permissions: PermissionState;
+  togglePermission: (key: string) => void;
+  setPermissionSelection: (keys: string[]) => void;
+  confirmPermissions: () => void;
   saveEngineering: (p: EngineeringProfileData) => void;
 };
 
@@ -82,6 +87,8 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
   const [analysisDone, setAnalysisDone] = useState(false);
   const [interview, setInterview] = useState<Answers>(EMPTY);
   const [interviewDone, setInterviewDone] = useState(false);
+  const [permissions, setPermissions] = useState<PermissionState>(defaultPermissions);
+  const [permissionsHydrated, setPermissionsHydrated] = useState(false);
   const [engineeringDraft, setEngineeringDraft] = useState<EngineeringProfileData | null>(null);
 
   // Solo en el navegador: lee respuestas guardadas tras montar (seguro para SSR).
@@ -96,6 +103,11 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       if (raw) { const clean = normalize(JSON.parse(raw)); setInterview(clean); window.localStorage.setItem(STORE, JSON.stringify(clean)); setInterviewDone(true); }
     } catch { /* ignorar datos corruptos */ }
     try {
+      const raw = window.localStorage.getItem(PERMISSION_STORE);
+      if (raw) setPermissions(normalizePermissions(JSON.parse(raw)));
+    } catch { /* permisos corruptos: volver a la propuesta sin aprobar */ }
+    setPermissionsHydrated(true);
+    try {
       const raw = window.localStorage.getItem(ENGINEERING_STORE);
       if (raw) setEngineeringDraft(normalizeEngineeringProfile(JSON.parse(raw)));
     } catch { /* el perfil corrupto no afecta a la entrevista */ }
@@ -105,6 +117,14 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
     if (!connectionsHydrated) return;
     try { window.localStorage.setItem(CONNECTION_STORE, JSON.stringify(connected)); } catch { /* conservar en contexto */ }
   }, [connected, connectionsHydrated]);
+
+  useEffect(() => {
+    if (!permissionsHydrated) return;
+    try { window.localStorage.setItem(PERMISSION_STORE, JSON.stringify(permissions)); } catch { /* conservar en contexto */ }
+  }, [permissions, permissionsHydrated]);
+
+  const togglePermission = useCallback((key: string) => setPermissions((p) => toggleScope(p, key)), []);
+  const setPermissionSelection = useCallback((keys: string[]) => setPermissions((p) => ({ ...p, selected: keys })), []);
 
   useEffect(() => () => {
     Object.values(connectionTimers.current).forEach(clearTimeout);
@@ -175,8 +195,12 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       saveInterview,
       engineering: engineeringDraft ?? defaultEngineeringProfile(interview),
       saveEngineering,
+      permissions,
+      togglePermission,
+      setPermissionSelection,
+      confirmPermissions: () => setPermissions((p) => confirmSnapshot(p, connected)),
     };
-  }, [screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysisDone, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
+  }, [permissions, togglePermission, setPermissionSelection, screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysisDone, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
