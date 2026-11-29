@@ -32,9 +32,11 @@ function Decor() {
 export type Action = { label: string; onClick: () => void; icon?: "next" | "back" | "none"; disabled?: boolean };
 
 export function Shell({
-  title, subtitle, children, primary, secondary, spaceEntry = false, note = "Tus datos se analizan con permisos de solo lectura.",
+  title, subtitle, children, primary, secondary, spaceEntry = false, note = "Tus datos se analizan con permisos de solo lectura.", minimalHeader = false, footerActions,
 }: {
-  title: string; subtitle: string; children: ReactNode; primary?: Action; secondary?: Action; spaceEntry?: boolean; note?: string;
+  title: string; subtitle: ReactNode; children: ReactNode; primary?: Action; secondary?: Action; spaceEntry?: boolean; note?: string;
+  /** Encabezado compacto (solo pantalla 08): sin barra de hallazgos ni insignias repetidas. */
+  minimalHeader?: boolean; footerActions?: ReactNode;
 }) {
   const { screen, go, plan, setPlanOpen } = useOnboarding();
   const finding = FINDING_OF[screen];
@@ -79,9 +81,9 @@ export function Shell({
             )}
           </nav>
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full bg-soft px-4 py-2 text-[14px] font-semibold text-deep">
+            {!minimalHeader && <span className="inline-flex items-center gap-2 rounded-full bg-soft px-4 py-2 text-[14px] font-semibold text-deep">
               <CheckCircle2 className="h-4 w-4" /> Onboarding completado
-            </span>
+            </span>}
             <button type="button" onClick={() => setPlanOpen(true)}
               className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-[14px] font-semibold text-deep hover:bg-soft">
               <ClipboardList className="h-4 w-4" /> Plan de mejora ({plan.length})
@@ -89,7 +91,7 @@ export function Shell({
           </div>
         </div>
 
-        <div className="relative mt-4 flex items-center gap-4">
+        {!minimalHeader && <div className="relative mt-4 flex items-center gap-4">
           <p className="text-[18px] font-bold text-foreground">{finding ? `Hallazgo ${finding} de 4` : "Radiografía lista"}</p>
           <div className="flex w-[420px] gap-1.5">
             {[1, 2, 3, 4].map((i) => (
@@ -97,10 +99,10 @@ export function Shell({
             ))}
           </div>
           <MockTag />
-        </div>
+        </div>}
 
         <h1 className="relative mt-4 font-display text-[44px] font-extrabold leading-tight tracking-tight text-deep">{title}</h1>
-        <p className="relative mt-1 max-w-[1000px] text-[18px] leading-snug text-muted-foreground">{subtitle}</p>
+        <div className="relative mt-1 max-w-[1000px] text-[18px] leading-snug text-muted-foreground">{subtitle}</div>
 
         <div className="relative mt-5 min-h-0 flex-1">{children}</div>
 
@@ -110,7 +112,7 @@ export function Shell({
             <span className="font-bold text-deep">Protegido por Amanita</span>
             <span className="text-muted-foreground">· {note}</span>
           </p>
-          <div className="flex gap-4">
+          {footerActions ?? <div className="flex gap-4">
             {secondary && (
               <button type="button" onClick={secondary.onClick}
                 className="flex h-[54px] items-center gap-3 rounded-xl border-2 border-deep/60 bg-card px-7 text-[19px] font-semibold text-deep hover:bg-soft">
@@ -124,7 +126,7 @@ export function Shell({
                 {primary.label} {primary.icon !== "none" && <ArrowRight className="h-5 w-5" />}
               </button>
             )}
-          </div>
+          </div>}
         </footer>
       </main>
     </div>

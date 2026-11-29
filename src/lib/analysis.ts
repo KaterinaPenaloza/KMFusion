@@ -60,3 +60,11 @@ export function activityFor(authorized: string[]): string[][] {
   const prepare = ["Preparando la Radiografía Inteligente"];
   return sources.length ? [verify, organize, relate, patterns, prepare] : [[], [], [], [], []];
 }
+
+export const ANALYSIS_STORE = "mycelium-analisis-v1";
+/** Solo se recuerda un análisis completado; uno a medias vuelve a empezar al recargar. */
+export function normalizeAnalysis(value: unknown): AnalysisRun {
+  if (!value || typeof value !== "object") return emptyAnalysis();
+  const r = value as Record<string, unknown>;
+  return typeof r["key"] === "string" && r["progress"] === 100 ? { progress: 100, paused: false, key: r["key"] } : emptyAnalysis();
+}

@@ -1,7 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CONNECTION_STORE, emptyConnections, normalizeConnections, type ConnectionKey, type Connections } from "@/lib/tool-connections";
-import { emptyAnalysis, type AnalysisRun } from "@/lib/analysis";
+import { ANALYSIS_STORE, emptyAnalysis, normalizeAnalysis, type AnalysisRun } from "@/lib/analysis";
 import { confirmPermissions as confirmSnapshot, defaultPermissions, normalizePermissions, PERMISSION_STORE, toggleScope, type PermissionState } from "@/lib/permissions";
 import { EMPTY, normalize, type Answers } from "@/lib/interview";
 import { defaultEngineeringProfile, ENGINEERING_STORE, normalizeEngineeringProfile, type EngineeringProfileData } from "@/lib/engineering-profile";
@@ -60,6 +60,7 @@ type Ctx = {
   toggle: (key: string, initial: boolean) => void;
   isOn: (key: string, initial: boolean) => boolean;
   analysis: AnalysisRun;
+  hydrated: boolean;
   setAnalysis: React.Dispatch<React.SetStateAction<AnalysisRun>>;
   interview: Answers;
   interviewDone: boolean;
@@ -107,6 +108,10 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       const raw = window.localStorage.getItem(PERMISSION_STORE);
       if (raw) setPermissions(normalizePermissions(JSON.parse(raw)));
     } catch { /* permisos corruptos: volver a la propuesta sin aprobar */ }
+    try {
+      const raw = window.localStorage.getItem(ANALYSIS_STORE);
+      if (raw) setAnalysis(normalizeAnalysis(JSON.parse(raw)));
+    } catch { /* análisis corrupto: se repite */ }
     setPermissionsHydrated(true);
     try {
       const raw = window.localStorage.getItem(ENGINEERING_STORE);
@@ -123,6 +128,11 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
     if (!permissionsHydrated) return;
     try { window.localStorage.setItem(PERMISSION_STORE, JSON.stringify(permissions)); } catch { /* conservar en contexto */ }
   }, [permissions, permissionsHydrated]);
+
+  useEffect(() => {
+    if (!permissionsHydrated || analysis.progress !== 100) return;
+    try { window.localStorage.setItem(ANALYSIS_STORE, JSON.stringify(analysis)); } catch { /* conservar en contexto */ }
+  }, [analysis, permissionsHydrated]);
 
   const togglePermission = useCallback((key: string) => setPermissions((p) => toggleScope(p, key)), []);
   const setPermissionSelection = useCallback((keys: string[]) => setPermissions((p) => ({ ...p, selected: keys })), []);
@@ -190,6 +200,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       toggle: (key, initial) => setToggles((t) => ({ ...t, [key]: !(t[key] ?? initial) })),
       isOn: (key, initial) => toggles[key] ?? initial,
       analysis,
+      hydrated: permissionsHydrated,
       setAnalysis,
       interview,
       interviewDone,
@@ -201,7 +212,7 @@ export function OnboardingProvider({ children, initialScreen = 1 }: { children: 
       setPermissionSelection,
       confirmPermissions: () => setPermissions((p) => confirmSnapshot(p, connected)),
     };
-  }, [permissions, togglePermission, setPermissionSelection, screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysis, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
+  }, [permissions, togglePermission, setPermissionSelection, screen, go, plan, planOpen, connected, connect, disconnect, toggles, analysis, permissionsHydrated, interview, interviewDone, saveInterview, engineeringDraft, saveEngineering]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
