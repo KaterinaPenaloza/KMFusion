@@ -177,3 +177,18 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Pantalla 06 · constelación de conocimiento (animaciones ligeras) */
+@keyframes km-flow { to { stroke-dashoffset: -40; } }
+@keyframes km-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes km-halo { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.08); } }
+@keyframes km-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes km-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@utility km-flow { stroke-dasharray: 4 16; animation: km-flow 1.6s linear infinite; }
+@utility km-breathe { animation: km-breathe 5s ease-in-out infinite; }
+@utility km-halo { animation: km-halo 5s ease-in-out infinite; }
+@utility km-float { animation: km-float 6s ease-in-out infinite; }
+@utility km-in { animation: km-in .45s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .km-flow, .km-breathe, .km-halo, .km-float, .km-in { animation: none; }
+}

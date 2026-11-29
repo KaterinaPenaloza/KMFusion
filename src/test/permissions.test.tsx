@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PermissionsAmanita } from "@/components/onboarding/PermissionsAmanita";
 import { KnowledgeMap } from "@/components/onboarding/KnowledgeMap";
@@ -96,22 +96,48 @@ describe("Pantalla 05 · Amanita", () => {
 });
 
 describe("Pantalla 06 · Mapa", () => {
-  it("sin permisos no muestra registros y no permite analizar", () => {
+  it("sin permisos no muestra registros, no analiza y lleva a permisos", () => {
     mount(6);
-    expect(screen.getByText("Aún no hay fuentes autorizadas")).toBeInTheDocument();
+    expect(screen.getAllByText("Aún no hay fuentes autorizadas").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Analizar la información autorizada" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /^Jira: Conectada · sin permiso/ }));
+    const jira = screen.getByRole("button", { name: /^Jira: Conectada · sin permiso/ });
+    expect(jira).toHaveAttribute("data-state", "connected");
+    fireEvent.click(jira);
+    expect(jira).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByText(/INC-1043/)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /Revisar permisos/ }).at(-1)!);
+    expect(screen.getByLabelText("Pantalla actual")).toHaveTextContent("5");
   });
-  it("con permisos muestra evidencia filtrada y avanza 06→07", () => {
+  it("estado de nodos: autorizada, conectada sin permiso y sin conexión", () => {
+    window.localStorage.setItem(PERMISSION_STORE, JSON.stringify(confirmPermissions(defaultPermissions(), three)));
+    mount(6);
+    expect(screen.getByRole("button", { name: /^GitHub: Autorizada/ })).toHaveAttribute("data-state", "authorized");
+    expect(screen.getByRole("button", { name: /^Slack: Sin conexión/ })).toHaveAttribute("data-state", "off");
+  });
+  it("hover/focus resalta solo la conexión de la fuente", () => {
+    window.localStorage.setItem(PERMISSION_STORE, JSON.stringify(confirmPermissions(defaultPermissions(), three)));
+    const { container } = mount(6);
+    fireEvent.focus(screen.getByRole("button", { name: /^Jira: Autorizada/ }));
+    expect((container.querySelector('[data-link="jira"]') as HTMLElement).style.opacity).toBe("1");
+    expect((container.querySelector('[data-link="github"]') as HTMLElement).style.opacity).toBe("0.2");
+  });
+  it("con permisos muestra evidencia filtrada en el panel y avanza 06→07", () => {
     window.localStorage.setItem(PERMISSION_STORE, JSON.stringify(confirmPermissions(defaultPermissions(), three)));
     mount(6);
     fireEvent.click(screen.getByRole("button", { name: /^Jira: Autorizada/ }));
     expect(screen.getByText(/INC-1043/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     fireEvent.click(screen.getByRole("button", { name: /^Slack: Sin conexión/ }));
+    expect(screen.queryByText(/INC-1043/)).toBeNull();
     expect(screen.queryByText(/503 al iniciar sesión/)).toBeNull();
-    act(() => { fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }); });
+    fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
+    expect(screen.getByLabelText("Pantalla actual")).toHaveTextContent("4");
+  });
+  it("vuelve al resumen y analiza", () => {
+    window.localStorage.setItem(PERMISSION_STORE, JSON.stringify(confirmPermissions(defaultPermissions(), three)));
+    mount(6);
+    fireEvent.click(screen.getByRole("button", { name: /^GitHub: Autorizada/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Volver al resumen/ }));
+    expect(screen.getByText("Qué sabe Mycelium y qué falta")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Analizar la información autorizada" }));
     expect(screen.getByLabelText("Pantalla actual")).toHaveTextContent("7");
   });
